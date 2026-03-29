@@ -60,12 +60,12 @@ public class MindPalaceData extends WorldSavedData {
     @Override
     public void readFromNBT(NBTTagCompound nbt) {
         isLoading = true;
-        if(!nbt.hasKey("list")) return;
+        if(!nbt.hasKey(DataKeys.LIST)) return;
         try {
-            nbt.getTagList("list", 10).forEach(tags ->
+            nbt.getTagList(DataKeys.LIST, 10).forEach(tags ->
                     mindPalaces.put(
-                            UUID.fromString(((NBTTagCompound) tags).getString("uuid")),
-                            MindPalace.createFromNBT(((NBTTagCompound) tags).getCompoundTag("mp"))
+                            UUID.fromString(((NBTTagCompound) tags).getString(DataKeys.UUID)),
+                            MindPalace.createFromNBT(((NBTTagCompound) tags).getCompoundTag(DataKeys.MP))
                     )
             );
         } catch (Exception e){
@@ -81,11 +81,11 @@ public class MindPalaceData extends WorldSavedData {
         NBTTagList list = new NBTTagList();
         mindPalaces.forEach((uuid, mp) -> {
             NBTTagCompound tags = new NBTTagCompound();
-            tags.setString("uuid", uuid.toString());
-            tags.setTag("mp", mp.writeToNBT());
+            tags.setString(DataKeys.UUID, uuid.toString());
+            tags.setTag(DataKeys.MP, mp.writeToNBT());
             list.appendTag(tags);
         });
-        compound.setTag("list", list);
+        compound.setTag(DataKeys.LIST, list);
         return compound;
     }
 

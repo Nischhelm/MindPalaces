@@ -38,13 +38,13 @@ public class MindPalace {
 
 	public static MindPalace createFromNBT(NBTTagCompound tags) {
 		MindPalace newMP;
-		if(tags.hasKey("size")) newMP = new MindPalace(readBlockPosFromNBT(tags.getCompoundTag("mpPos")), tags.getInteger("size")); //compat with MP 1.1.1 and before
-		else newMP = new MindPalace(readBlockPosFromNBT(tags.getCompoundTag("mpPos")), tags.getInteger("sizeX"), tags.getInteger("sizeY"), tags.getInteger("sizeZ"));
+		if(tags.hasKey(DataKeys.SIZE)) newMP = new MindPalace(readBlockPosFromNBT(tags.getCompoundTag(DataKeys.MPPOS)), tags.getInteger(DataKeys.SIZE)); //compat with MP 1.1.1 and before
+		else newMP = new MindPalace(readBlockPosFromNBT(tags.getCompoundTag(DataKeys.MPPOS)), tags.getInteger(DataKeys.SIZEX), tags.getInteger(DataKeys.SIZEY), tags.getInteger(DataKeys.SIZEZ));
 
-		if(tags.hasKey("originPos") && tags.hasKey("origDim"))
-			newMP.setOriginalPosition(tags.getInteger("origDim"), readBlockPosFromNBT(tags.getCompoundTag("origPos")));
-		if(tags.hasKey("spawnPos"))
-			newMP.setSpawnPosition(readVec3dFromNBT(tags.getCompoundTag("spawnPos")));
+		if(tags.hasKey(DataKeys.ORIGPOS) && tags.hasKey(DataKeys.ORIGDIM))
+			newMP.setOriginalPosition(tags.getInteger(DataKeys.ORIGDIM), readBlockPosFromNBT(tags.getCompoundTag(DataKeys.ORIGPOS)));
+		if(tags.hasKey(DataKeys.SPAWNPOS))
+			newMP.setSpawnPosition(readVec3dFromNBT(tags.getCompoundTag(DataKeys.SPAWNPOS)));
 		return newMP.setTick(tags);
 	}
 
@@ -52,22 +52,22 @@ public class MindPalace {
 		NBTTagCompound nbt = new NBTTagCompound();
 
 		try {
-			nbt.setInteger("sizeX", this.sizeX);
-			nbt.setInteger("sizeY", this.sizeY);
-			nbt.setInteger("sizeZ", this.sizeZ);
+			nbt.setInteger(DataKeys.SIZEX, this.sizeX);
+			nbt.setInteger(DataKeys.SIZEY, this.sizeY);
+			nbt.setInteger(DataKeys.SIZEZ, this.sizeZ);
 			if(this.mindPalacePos != null)
-				nbt.setTag("mpPos", writeBlockPosToNBT(this.mindPalacePos));
+				nbt.setTag(DataKeys.MPPOS, writeBlockPosToNBT(this.mindPalacePos));
 			else {
 				MindPalaces.LOGGER.error("Error while writing MP to NBT! MP didn't have a position, this should really not happen.");
 
 			}
 			if(this.spawnPos != null)
-				nbt.setTag("spawnPos", writeVec3dToNBT(this.spawnPos));
+				nbt.setTag(DataKeys.SPAWNPOS, writeVec3dToNBT(this.spawnPos));
 			if (this.originPos != null) { //if player never visited MP, this is still null
-				nbt.setTag("origPos", writeBlockPosToNBT(this.originPos));
-				nbt.setInteger("origDim", this.originDimension);
-				nbt.setLong("lastTravelWorldTick", this.lastTravelWorldTick);
-				nbt.setInteger("tick", this.tick);
+				nbt.setTag(DataKeys.ORIGPOS, writeBlockPosToNBT(this.originPos));
+				nbt.setInteger(DataKeys.ORIGDIM, this.originDimension);
+				nbt.setLong(DataKeys.LASTTICK, this.lastTravelWorldTick);
+				nbt.setInteger(DataKeys.TICK, this.tick);
 			}
 		} catch (Exception e) {
 			MindPalaces.LOGGER.error("Error while writing MP to NBT!", e);
@@ -78,26 +78,26 @@ public class MindPalace {
 
 	public static NBTTagCompound writeBlockPosToNBT(BlockPos pos){
 		NBTTagCompound nbt = new NBTTagCompound();
-		nbt.setInteger("x", pos.getX());
-		nbt.setInteger("y", pos.getY());
-		nbt.setInteger("z", pos.getZ());
+		nbt.setInteger(DataKeys.X, pos.getX());
+		nbt.setInteger(DataKeys.Y, pos.getY());
+		nbt.setInteger(DataKeys.Z, pos.getZ());
 		return nbt;
 	}
 
 	public static BlockPos readBlockPosFromNBT(NBTTagCompound nbt){
-		return new BlockPos(nbt.getInteger("x"), nbt.getInteger("y"), nbt.getInteger("z"));
+		return new BlockPos(nbt.getInteger(DataKeys.X), nbt.getInteger(DataKeys.Y), nbt.getInteger(DataKeys.Z));
 	}
 
 	public static NBTTagCompound writeVec3dToNBT(Vec3d pos){
 		NBTTagCompound nbt = new NBTTagCompound();
-		nbt.setDouble("x", pos.x);
-		nbt.setDouble("y", pos.y);
-		nbt.setDouble("z", pos.z);
+		nbt.setDouble(DataKeys.X, pos.x);
+		nbt.setDouble(DataKeys.Y, pos.y);
+		nbt.setDouble(DataKeys.Z, pos.z);
 		return nbt;
 	}
 
 	public static Vec3d readVec3dFromNBT(NBTTagCompound nbt){
-		return new Vec3d(nbt.getDouble("x"), nbt.getDouble("y"), nbt.getDouble("z"));
+		return new Vec3d(nbt.getDouble(DataKeys.X), nbt.getDouble(DataKeys.Y), nbt.getDouble(DataKeys.Z));
 	}
 
 	public MindPalace setOriginalPosition(int dimension, BlockPos position) {
@@ -117,8 +117,8 @@ public class MindPalace {
 	}
 
 	public MindPalace setTick(NBTTagCompound mp) {
-		if(mp.hasKey("lastTravelWorldTick")) this.lastTravelWorldTick = mp.getLong("lastTravelWorldTick");
-		if(mp.hasKey("tick")) this.tick = mp.getInteger("tick"); //current
+		if(mp.hasKey(DataKeys.LASTTICK)) this.lastTravelWorldTick = mp.getLong(DataKeys.LASTTICK);
+		if(mp.hasKey(DataKeys.TICK)) this.tick = mp.getInteger(DataKeys.TICK); //current
 
 		return this;
 	}
