@@ -35,7 +35,7 @@ public class MPTeleporter implements ITeleporter {
     }
 
     @Override
-    public void placeEntity(World world, Entity entity, float yaw) {
+    public void placeEntity(World targetWorld, Entity entity, float yaw) {
         if(!(entity instanceof EntityPlayer)) return;
         EntityPlayer player = (EntityPlayer) entity;
 
@@ -48,7 +48,7 @@ public class MPTeleporter implements ITeleporter {
             //FROM MP
             MindPalace mindPalace = MindPalaceData.get().getForPlayer(player);
 
-            BlockPos origPos = SpawnFinder.findOriginalSpawn(player, world, mindPalace.getOriginalPosition(), mindPalace.getOriginalDimension());
+            BlockPos origPos = SpawnFinder.findOriginalSpawn(player, targetWorld, mindPalace.getOriginalPosition(), mindPalace.getOriginalDimension());
             player.setLocationAndAngles(origPos.getX() + 0.5, origPos.getY(), origPos.getZ() + 0.5, yaw, player.rotationPitch);
             player.removeActivePotionEffect(PotionSleepParalysis.INSTANCE);
         }

@@ -33,7 +33,7 @@ public class MindPalace {
 		this.sizeX = sizeX;
 		this.sizeY = sizeY;
 		this.sizeZ = sizeZ;
-		this.spawnPos = new Vec3d(this.mindPalacePos.add(this.sizeX / 2, 0 , this.sizeZ / 2)).add(0.7, 0, 0.7);
+		this.spawnPos = new Vec3d(this.mindPalacePos.add(this.sizeX / 2, 0 , this.sizeZ / 2)).add(0.5, 0, 0.5);
 	}
 
 	public static MindPalace createFromNBT(NBTTagCompound tags) {
