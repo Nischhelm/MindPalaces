@@ -1,18 +1,20 @@
 package mindpalaces.util;
 
+import mindpalaces.mindpalace.MindPalace;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 public class SpawnFinder {
 
-    public static BlockPos findMPSpawn(World world, BlockPos mindPalacePos, int size){
+    public static BlockPos findMPSpawn(World world, BlockPos mindPalacePos, MindPalace mp) {
         // First check center position
-        int center = size >> 1; //divide by 2, intended truncation for odd numbers. returns ++ corner of center 2x2 if size is even
-        BlockPos centerPos = mindPalacePos.add(center, 0, center);
+        int centerX = mp.getSizeX() >> 1; //divide by 2, intended truncation for odd numbers. returns ++ corner of center 2x2 if size is even
+        int centerZ = mp.getSizeZ() >> 1;
+        BlockPos centerPos = mindPalacePos.add(centerX, 0, centerZ);
 
-        for(int dy = 0; dy <= size - 2; dy ++) { //check for all valid heights (player is 2 blocks high)
-            for (int currSize = 1; currSize <= size; currSize++) { //go through the possible sizes in shells of L shape
+        for(int dy = 0; dy <= mp.getSizeY() - 2; dy ++) { //check for all valid heights (player is 2 blocks high)
+            for (int currSize = 1; currSize <= Math.max(mp.getSizeX(), mp.getSizeZ()); currSize++) { //go through the possible sizes in shells of L shape
                 int sign = (currSize % 2 == 0) ? -1 : 1; //even: -1, odd: +1
 
                 // create corner first but don't check it yet
@@ -23,14 +25,14 @@ public class SpawnFinder {
                 if(currSize > 1) //special case is currSize = 1 where we only check one block, the corner
                     for (int shift = currSize - 1; shift >= 0; shift--) {
                         BlockPos checkPosX = cornerPos.add(-sign * shift, 0, 0);
-                        if (isValidSpawnPos(world, checkPosX)) return checkPosX;
+                        if (mp.positionIsInMindPalace(checkPosX) && isValidSpawnPos(world, checkPosX)) return checkPosX;
 
                         BlockPos checkPosZ = cornerPos.add(0, 0, -sign * shift);
-                        if (isValidSpawnPos(world, checkPosZ)) return checkPosZ;
+                        if (mp.positionIsInMindPalace(checkPosZ) && isValidSpawnPos(world, checkPosZ)) return checkPosZ;
                     }
 
                 // last check the corner of the L shape
-                if (isValidSpawnPos(world, cornerPos)) return cornerPos;
+                if (mp.positionIsInMindPalace(cornerPos) && isValidSpawnPos(world, cornerPos)) return cornerPos;
             }
         }
 
@@ -39,8 +41,8 @@ public class SpawnFinder {
     }
 
     public static BlockPos findOriginalSpawn(EntityPlayer player, World world, BlockPos start, int dimension){
-        // If we already have a valid respawn pos, don't worry about it
         if(start != null) {
+            // If we already have a valid respawn pos, don't worry about it
             if (isValidSpawnPos(world, start)) return start;
 
             for (int i = 1; i <= 2; i++) { //5x5x5 around player

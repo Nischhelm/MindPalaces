@@ -16,7 +16,7 @@ public class MindPalace {
 	public static Block wallBlock = null;
 
 	private final BlockPos mindPalacePos;
-	private final int size;
+	private final int sizeX, sizeY, sizeZ;
 
 	private Vec3d spawnPos;
 	private BlockPos originPos = null;
@@ -25,13 +25,22 @@ public class MindPalace {
 	private long lastTravelWorldTick = 0;
 
 	public MindPalace(BlockPos mindPalacePos, int size) {
+		this(mindPalacePos, size, size, size);
+	}
+
+	public MindPalace(BlockPos mindPalacePos, int sizeX, int sizeY, int sizeZ) {
 		this.mindPalacePos = mindPalacePos;
-		this.size = size;
-		this.spawnPos = new Vec3d(this.mindPalacePos.add(this.size / 2, 0 , this.size / 2)).add(0.7, 0, 0.7);
+		this.sizeX = sizeX;
+		this.sizeY = sizeY;
+		this.sizeZ = sizeZ;
+		this.spawnPos = new Vec3d(this.mindPalacePos.add(this.sizeX / 2, 0 , this.sizeZ / 2)).add(0.7, 0, 0.7);
 	}
 
 	public static MindPalace createFromNBT(NBTTagCompound tags) {
-		MindPalace newMP = new MindPalace(readBlockPosFromNBT(tags.getCompoundTag("mpPos")), tags.getInteger("size"));
+		MindPalace newMP;
+		if(tags.hasKey("size")) newMP = new MindPalace(readBlockPosFromNBT(tags.getCompoundTag("mpPos")), tags.getInteger("size")); //compat with MP 1.1.1 and before
+		else newMP = new MindPalace(readBlockPosFromNBT(tags.getCompoundTag("mpPos")), tags.getInteger("sizeX"), tags.getInteger("sizeY"), tags.getInteger("sizeZ"));
+
 		if(tags.hasKey("originPos") && tags.hasKey("origDim"))
 			newMP.setOriginalPosition(tags.getInteger("origDim"), readBlockPosFromNBT(tags.getCompoundTag("origPos")));
 		if(tags.hasKey("spawnPos"))
@@ -43,7 +52,9 @@ public class MindPalace {
 		NBTTagCompound nbt = new NBTTagCompound();
 
 		try {
-			nbt.setInteger("size", this.size);
+			nbt.setInteger("sizeX", this.sizeX);
+			nbt.setInteger("sizeY", this.sizeY);
+			nbt.setInteger("sizeZ", this.sizeZ);
 			if(this.mindPalacePos != null)
 				nbt.setTag("mpPos", writeBlockPosToNBT(this.mindPalacePos));
 			else {
@@ -142,25 +153,31 @@ public class MindPalace {
 			if(wallBlock == null) wallBlock = Blocks.BEDROCK;
 		}
 
+		Vec3i sizeV = new Vec3i(this.sizeX, this.sizeY, this.sizeZ);
+		int fullCubeShift = ConfigHandler.fullCubes ? 1 : 0;
+
 		for(int side = 0; side <= 1; side++) { //each axis has two faces
 			int shift = 2 * side - 1; //shifting the walls one out (+1/-1)
 			//diagonal corners of each face (-- and ++)
-			int mainAxisValue = side * (size - 1) + shift;
-			Vec3i corner1 = new Vec3i(mainAxisValue, 0, 0);
-			Vec3i corner2 = new Vec3i(mainAxisValue, size - 1, size - 1);
-			for (WallAxis axis : WallAxis.values())
+			for (WallAxis axis : WallAxis.values()) {
+				Vec3i sizeC = axis.cycle(axis.cycle(sizeV)); //double cycle = uncycle
+				int mainAxisValue = side * (sizeC.getX() - 1) + shift;
+				Vec3i corner1 = new Vec3i(mainAxisValue, -fullCubeShift, -fullCubeShift);
+				Vec3i corner2 = new Vec3i(mainAxisValue, sizeC.getY() - 1 + fullCubeShift, sizeC.getZ() - 1 + fullCubeShift);
+
 				for (BlockPos.MutableBlockPos blockPosMutable : BlockPos.getAllInBoxMutable(mindPalacePos.add(axis.cycle(corner1)), mindPalacePos.add(axis.cycle(corner2))))
-					if(world.getBlockState(blockPosMutable).getBlock() != wallBlock)
+					if (world.getBlockState(blockPosMutable).getBlock() != wallBlock)
 						world.setBlockState(blockPosMutable, wallBlock.getDefaultState());
+			}
 		}
 	}
 
 	public boolean positionIsInMindPalace(BlockPos pos){
-		boolean xCorrect = pos.getX() >= mindPalacePos.getX() && pos.getX() <= mindPalacePos.getX() + size;
+		boolean xCorrect = pos.getX() >= mindPalacePos.getX() && pos.getX() <= mindPalacePos.getX() + sizeX;
 		if(!xCorrect) return false;
-		boolean yCorrect = pos.getY() >= mindPalacePos.getY() && pos.getY() <= mindPalacePos.getY() + size;
+		boolean yCorrect = pos.getY() >= mindPalacePos.getY() && pos.getY() <= mindPalacePos.getY() + sizeY;
 		if(!yCorrect) return false;
-		return pos.getZ() >= mindPalacePos.getZ() && pos.getZ() <= mindPalacePos.getZ() + size; //adjusted for head
+		return pos.getZ() >= mindPalacePos.getZ() && pos.getZ() <= mindPalacePos.getZ() + sizeZ; //adjusted for head
 	}
 
 	public Vec3d getSpawnPos() {
@@ -169,12 +186,24 @@ public class MindPalace {
 		// If we already have a valid spawn pos, don't worry about it
 		if(SpawnFinder.isValidSpawnPos(world, new BlockPos(this.spawnPos))) return this.spawnPos;
 
-		this.spawnPos = new Vec3d(SpawnFinder.findMPSpawn(world, this.mindPalacePos.add(this.size / 2, 0 , this.size / 2), this.size)).add(0.7, 0.0, 0.7);
+		this.spawnPos = new Vec3d(SpawnFinder.findMPSpawn(world, this.mindPalacePos.add(this.sizeX / 2, 0 , this.sizeZ / 2), this)).add(0.5, 0.0, 0.5);
 		return this.spawnPos;
 	}
 
 	public int getTicks() {
 		return tick;
+	}
+
+	public int getSizeX() {
+		return sizeX;
+	}
+
+	public int getSizeY() {
+		return sizeY;
+	}
+
+	public int getSizeZ() {
+		return sizeZ;
 	}
 
 	public enum WallAxis{

@@ -6,7 +6,6 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
-import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.event.world.ExplosionEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.Event;
@@ -33,23 +32,14 @@ public class MindPalaceEventHandler {
     }
 
     @SubscribeEvent
-    public static void noWallBreaks(BlockEvent.BreakEvent event){
-        World world = event.getWorld();
-        if(world.provider.getDimension() != MindPalaces.DIMENSION_ID) return;
-
-        if(event.getState().getBlock() == MindPalace.wallBlock)
-            event.setCanceled(true);
-    }
-
-    @SubscribeEvent
-    public static void regenerateBedrock(TickEvent.WorldTickEvent event){
+    public static void regenerateWalls(TickEvent.WorldTickEvent event){
         World world = event.world;
         if(event.phase != TickEvent.Phase.END) return;
         if(world.provider.getDimension() != MindPalaces.DIMENSION_ID) return;
         if(world.isRemote) return;
         if(world.getTotalWorldTime() % ConfigHandler.repairSpeed != 0) return;
 
-        MindPalaceData.get().getAll().forEach(MindPalace::generateMindPalace);
+        world.playerEntities.forEach(player -> MindPalaceData.get().getForPlayer(player).generateMindPalace());
     }
 
     @SubscribeEvent

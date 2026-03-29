@@ -14,10 +14,26 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 @Config(modid = MindPalaces.MODID)
 @MixinConfig(name = MindPalaces.MODID)
 public class ConfigHandler {
-    @Config.Comment("Each palace will be a cube of [size x size x size] air blocks surrounded by bedrock")
-    @Config.Name("Palace Size")
+    @Config.Comment("Each mind palace will be a cube of [sizeX x sizeY x sizeZ] air blocks surrounded by bedrock")
+    @Config.Name("Size X")
+    @Config.RangeInt(min = 1)
+    public static int sizeX = 5;
+
+    @Config.Name("Size Y")
     @Config.RangeInt(min = 2, max = 254)
-    public static int size = 5;
+    public static int sizeY = 5;
+
+    @Config.Name("Size Z")
+    @Config.RangeInt(min = 1)
+    public static int sizeZ = 5;
+
+    @Config.Comment({
+            "MP walls started as cubes without the outer edges.",
+            "This allows various ways to escape the MP, at least for one block.",
+            "Set this to true to make the MP walls fill the entire cube to make this impossible."
+    })
+    @Config.Name("Full Cube Walls")
+    public static boolean fullCubes = false;
 
     @Config.Comment("If set to true, will stop any Living Entity spawn inside Mind Palace")
     @Config.Name("Disallow Mobs")
@@ -75,7 +91,7 @@ public class ConfigHandler {
     @Config.Comment("Will save the original position of the player when traveling to the mind palace using waystones/warp scrolls, so players can return using their bed and will be kicked normally after 10 minutes.")
     @Config.Name("Compat - Waystones Travel")
     @MixinConfig.MixinToggle(lateMixin = "mixins.mindpalaces.waystones.json", defaultValue = true)
-    @MixinConfig.CompatHandling(modid = "waystones", desired = true, reason = "Waystones compat handling needs Waystones to work")
+    @MixinConfig.CompatHandling(modid = "waystones", desired = true, warnIngame = false, reason = "Waystones compat handling needs Waystones to work")
     @Config.RequiresMcRestart
     @SuppressWarnings("unused")
     public static boolean waystonesCompat = true;
@@ -83,7 +99,7 @@ public class ConfigHandler {
     @Config.Comment("Traveling to/from MP will not increase evolution points if this is enabled")
     @Config.Name("Compat - SRP no sleep points")
     @MixinConfig.MixinToggle(lateMixin = "mixins.mindpalaces.srp.json", defaultValue = true)
-    @MixinConfig.CompatHandling(modid = "srparasites", desired = true, reason = "SRP compat handling needs SRP to work")
+    @MixinConfig.CompatHandling(modid = "srparasites", desired = true, warnIngame = false, reason = "SRP compat handling needs SRP to work")
     @Config.RequiresMcRestart
     @SuppressWarnings("unused")
     public static boolean srpCompat = true;
