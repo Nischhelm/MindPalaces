@@ -17,10 +17,7 @@ import net.minecraft.util.text.TextComponentTranslation;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import java.util.Collections;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 public class CommandMindPalace implements ICommand {
     @Override
@@ -64,20 +61,11 @@ public class CommandMindPalace implements ICommand {
         String subcommand = args[1];
 
         switch (subcommand) {
-            case "with":
-                handleDreamWith(server, player, args);
-                break;
-            case "allow":
-                handleAllow(server, player, args);
-                break;
-            case "reject":
-                handleReject(server, player, args);
-                break;
-            case "alone":
-                handleDreamAlone(server, player, args);
-                break;
-            default:
-                throw new CommandException("commands.mindpalaces.invalidusage");
+            case "with": handleDreamWith(server, player, args); break;
+            case "allow": handleAllow(server, player, args); break;
+            case "reject": handleReject(server, player, args); break;
+            case "alone": handleDreamAlone(server, player, args); break;
+            default: throw new CommandException("commands.mindpalaces.invalidusage");
         }
     }
 
@@ -362,7 +350,21 @@ public class CommandMindPalace implements ICommand {
             } else if ("create".equals(args[0]) && sender.canUseCommand(2, "mindpalaces.create")) {
                 return CommandBase.getListOfStringsMatchingLastWord(args, server.getOnlinePlayerNames());
             }
-        } else if (args.length == 3) {
+        }
+        // Tab completions für /mindpalaces create
+        else if ("create".equals(args[0]) && sender.canUseCommand(2, "mindpalaces.create")) {
+            List<String> completions = new ArrayList<>();
+
+            switch (args.length) {
+                case 3: case 4: case 5: completions.add("~"); break;
+                case 6: completions.add("" + ConfigHandler.sizeX); break;
+                case 7: completions.add("" + ConfigHandler.sizeY); break;
+                case 8: completions.add("" + ConfigHandler.sizeZ); break;
+            }
+
+            return completions;
+        }
+        else if (args.length == 3) {
             if ("with".equals(args[1]) || "alone".equals(args[1])) {
                 return CommandBase.getListOfStringsMatchingLastWord(args, server.getOnlinePlayerNames());
             }
