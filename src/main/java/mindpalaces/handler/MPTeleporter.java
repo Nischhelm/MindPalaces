@@ -5,8 +5,7 @@ import mindpalaces.content.PotionSleepParalysis;
 import mindpalaces.mindpalace.MindPalace;
 import mindpalaces.mindpalace.MindPalaceData;
 import mindpalaces.mixin.vanilla.EntityPlayerAccessor;
-import mindpalaces.util.FromMPTeleporterThreadLocal;
-import mindpalaces.util.IEntityPlayer;
+import mindpalaces.util.IMPTeleportState;
 import mindpalaces.util.SpawnFinder;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -112,16 +111,15 @@ public class MPTeleporter implements ITeleporter {
 
             //Teleport back
             if(world.provider.getDimension() == MindPalaces.DIMENSION_ID) {
-                ((IEntityPlayer) player).mp$setDimensionToTPTo(mp.getOriginalDimension()); //TP after wakeup
+                ((IMPTeleportState) ((EntityPlayerMP)player).connection).mp$setDimensionToTPTo(mp.getOriginalDimension()); //TP after wakeup
             }
             //Teleport to MP
             else {
                 if(!canTravelToMP(player, world, mp)) return;
                 //TP after wakeup
-                ((IEntityPlayer) player).mp$setDimensionToTPTo(MindPalaces.DIMENSION_ID);
+                ((IMPTeleportState) ((EntityPlayerMP)player).connection).mp$setDimensionToTPTo(MindPalaces.DIMENSION_ID);
             }
 
-            FromMPTeleporterThreadLocal.set(true); //DENY -> wakeUpPlayer -> would increase SRP evo points -> TP to/from MP
             event.setResult(Event.Result.DENY);
         }
 
