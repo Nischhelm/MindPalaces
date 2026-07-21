@@ -1,1 +1,18 @@
 effects.mindpalaces.sleepparalysis=Sleep Paralysis
+
+commands.mindpalaces.invalidusage=Invalid usage. Use: /mindpalaces dream <with|alone|allow|reject> [player]
+commands.mindpalaces.sharing.disabled=Mind Palace sharing is disabled on this server
+commands.mindpalaces.sharing.sent=Invitation sent to %s to be guest in your Mind Palace
+commands.mindpalaces.sharing.sent.offline=%s is offline. They will see the invitation when they log in.
+commands.mindpalaces.sharing.received=%s invited you to be a guest in their Mind Palace. %s or %s
+commands.mindpalaces.sharing.accepted=You are now guest in %s's Mind Palace. Use /mindpalaces dream alone to leave.
+commands.mindpalaces.sharing.declined=You declined %s's invitation
+commands.mindpalaces.sharing.host.accepted=%s is now guest in your Mind Palace. Use /mindpalaces dream alone to remove all guests.
+commands.mindpalaces.sharing.host.declined=%s declined your invitation
+commands.mindpalaces.sharing.noinvitation=You don't have any pending invitations
+commands.mindpalaces.sharing.left=You are now dreaming alone again
+commands.mindpalaces.sharing.notdreaming=You are already dreaming alone
+commands.mindpalaces.sharing.kickedall=All guests have been removed from your Mind Palace
+commands.mindpalaces.sharing.kicked=%s has removed you from their Mind Palace
+commands.mindpalaces.sharing.kicked.specific=Removed %s from your Mind Palace
+commands.mindpalaces.sharing.notguest=%s is not currently in your Mind Palace

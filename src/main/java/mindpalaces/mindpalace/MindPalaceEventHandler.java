@@ -1,16 +1,22 @@
 package mindpalaces.mindpalace;
 
+import com.mojang.authlib.GameProfile;
 import mindpalaces.MindPalaces;
 import mindpalaces.handler.ConfigHandler;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.World;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.world.ExplosionEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
+
+import java.util.UUID;
 
 @Mod.EventBusSubscriber
 public class MindPalaceEventHandler {
@@ -39,7 +45,7 @@ public class MindPalaceEventHandler {
         if(world.isRemote) return;
         if(world.getTotalWorldTime() % ConfigHandler.repairSpeed != 0) return;
 
-        world.playerEntities.forEach(player -> MindPalaceData.get().getForPlayer(player).generateMindPalace());
+        world.playerEntities.forEach(player -> MindPalaceData.get().getForPlayer(player, true).generateMindPalace());
     }
 
     @SubscribeEvent
@@ -53,7 +59,51 @@ public class MindPalaceEventHandler {
 
         if(world.getWorldTime() % 10 != 0) return; //enough to do it every 10 ticks
 
-        MindPalace mp = MindPalaceData.get().getForPlayer(player);
+        MindPalace mp = MindPalaceData.get().getForPlayer(player, true);
         mp.incrementTick();
+    }
+
+    @SubscribeEvent
+    public static void mpInvitation_onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!ConfigHandler.allowSharing) return;
+
+        EntityPlayer player = event.player;
+        if (player.world.isRemote) return;
+
+        // Delay execution by 1 tick
+        final UUID playerUUID = player.getUniqueID();
+        final MinecraftServer server = player.getServer();
+        player.getServer().addScheduledTask(new Runnable() {
+            @Override
+            public void run() {
+                MindPalaceData data = MindPalaceData.get();
+                UUID pendingHost = MindPalaceSharingManager.getPendingHost(data, playerUUID);
+
+                if (pendingHost != null) {
+                    EntityPlayerMP serverPlayer = server.getPlayerList().getPlayerByUUID(playerUUID);
+                    if (serverPlayer == null) return;
+
+                    // Get host name and send invitation
+                    String hostName = getPlayerName(server, pendingHost);
+                    MindPalaceSharingManager.sendInvitationMessage(serverPlayer, hostName, pendingHost);
+                }
+            }
+        });
+    }
+
+    private static String getPlayerName(MinecraftServer server, UUID playerUUID) {
+        // Try online players first
+        EntityPlayerMP onlinePlayer = server.getPlayerList().getPlayerByUUID(playerUUID);
+        if (onlinePlayer != null) {
+            return onlinePlayer.getName();
+        }
+
+        // Try player profile cache
+        GameProfile profile = server.getPlayerProfileCache().getProfileByUUID(playerUUID);
+        if (profile != null) {
+            return profile.getName();
+        }
+
+        return playerUUID.toString(); // Fallback
     }
 }

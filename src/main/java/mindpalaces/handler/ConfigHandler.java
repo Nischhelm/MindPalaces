@@ -104,6 +104,10 @@ public class ConfigHandler {
     @SuppressWarnings("unused")
     public static boolean srpCompat = true;
 
+    @Config.Comment("Allow players to share their Mind Palace with other players using /mindpalaces dream with/alone")
+    @Config.Name("Allow Mind Palace Sharing")
+    public static boolean allowSharing = true;
+
     @Mod.EventBusSubscriber(modid = MindPalaces.MODID)
     @SuppressWarnings("unused")
     private static class EventHandler {

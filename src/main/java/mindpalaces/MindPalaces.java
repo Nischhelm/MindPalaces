@@ -2,6 +2,7 @@ package mindpalaces;
 
 import mindpalaces.compat.ReccomplexCompat;
 import mindpalaces.handler.ConfigHandler;
+import mindpalaces.network.CommandShareMindPalace;
 import mindpalaces.world.MPBiomeHandler;
 import mindpalaces.world.MPWorldProvider;
 import net.minecraft.world.DimensionType;
@@ -12,6 +13,7 @@ import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -38,6 +40,11 @@ public class MindPalaces {
 		MPBiomeHandler.init();
 
 		if(ConfigHandler.disableReccomplex && Loader.isModLoaded("reccomplex")) MinecraftForge.EVENT_BUS.register(ReccomplexCompat.class);
+	}
+
+	@Mod.EventHandler
+	public void serverInit(FMLServerStartingEvent event) {
+		event.registerServerCommand(new CommandShareMindPalace());
 	}
 
 	public static World getWorld(int dimension){

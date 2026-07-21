@@ -18,13 +18,15 @@ minecraft {
 
     runs {
         client {
-            args "--username=Nischhelm"
+            if (project.hasProperty('mcUsername')) {
+                args "--username=${project.hasProperty('mcUsername') ? project.mcUsername : 'nischhelm'}"
+            }
 
             jvmArg "-Dfml.coreMods.load=${mixin_loader_class}"
             jvmArg "-Dmixin.hotSwap=true"
             jvmArg "-Dmixin.checks.interfaces=true"
 
-            workingDirectory project.file('run')
+            workingDirectory project.file(project.hasProperty('mcWorkDir') ? project.mcWorkDir : 'run')
 
             property 'forge.logging.markers', 'SCAN,REGISTRIES,REGISTRYDUMP'
             property 'forge.logging.console.level', 'debug'
@@ -36,7 +38,7 @@ minecraft {
             jvmArg "-Dmixin.hotSwap=true"
             jvmArg "-Dmixin.checks.interfaces=true"
 
-            workingDirectory project.file('run')
+            workingDirectory project.file('runServer')
 
             property 'forge.logging.markers', 'SCAN,REGISTRIES,REGISTRYDUMP'
             property 'forge.logging.console.level', 'debug'

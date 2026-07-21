@@ -18,4 +18,10 @@ public class DataKeys {
     public static final String ORIGDIM = "origDim";
     public static final String LASTTICK = "lastTravelWorldTick";
     public static final String TICK = "tick";
+
+    // Sharing system keys
+    public static final String UUID_GUEST = "uuid_guest";
+    public static final String UUID_HOST = "uuid_host";
+    public static final String DREAMING_AT_LIST = "dreamingAtList";
+    public static final String PENDING_INVITATIONS_LIST = "pendingInvitationsList";
 }

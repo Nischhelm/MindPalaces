@@ -24,7 +24,7 @@ public class TeleportUtil {
         if(toMp == (world.provider.getDimension() == MindPalaces.DIMENSION_ID)) return;
 
         //TP after wakeup
-        int destDim = toMp ? MindPalaces.DIMENSION_ID : MindPalaceData.get().getForPlayer(player).getOriginalDimension();
+        int destDim = toMp ? MindPalaces.DIMENSION_ID : MindPalaceData.get().getForPlayer(player, true).getOriginalDimension();
         MPTeleporter.TeleportHandler.teleportToDimension(player, destDim);
     }
 }

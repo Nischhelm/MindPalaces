@@ -46,7 +46,7 @@ public class MPTeleporter implements ITeleporter {
             player.setLocationAndAngles(mpPos.x, mpPos.y, mpPos.z, yaw, player.rotationPitch);
         } else {
             //FROM MP
-            MindPalace mindPalace = MindPalaceData.get().getForPlayer(player);
+            MindPalace mindPalace = MindPalaceData.get().getForPlayer(player, true);
 
             BlockPos origPos = SpawnFinder.findOriginalSpawn(player, targetWorld, mindPalace.getOriginalPosition(), mindPalace.getOriginalDimension());
             player.setLocationAndAngles(origPos.getX() + 0.5, origPos.getY(), origPos.getZ() + 0.5, yaw, player.rotationPitch);
@@ -68,7 +68,7 @@ public class MPTeleporter implements ITeleporter {
 
             if (((EntityPlayerAccessor) player).getSleepTimer() < ConfigHandler.minSleepTime) return;
 
-            MindPalace mp = MindPalaceData.get().getForPlayer(player);
+            MindPalace mp = MindPalaceData.get().getForPlayer(player, true);
 
             //Teleport back
             if(world.provider.getDimension() == MindPalaces.DIMENSION_ID)
@@ -109,21 +109,23 @@ public class MPTeleporter implements ITeleporter {
             if(player.world.getTotalWorldTime() % 10 != 7) return;
             if(player.isCreative() || player.isSpectator()) return;
 
-            MindPalace mp = MindPalaceData.get().getForPlayer(player);
+            MindPalace ownMp = MindPalaceData.get().getForPlayer(player, true);
+            MindPalace currentMp = MindPalaceData.get().getForPlayer(player, false);
+
             if(ConfigHandler.maxStayTicks > 0 && player.world.getTotalWorldTime() % 70 == 7)
-                player.addPotionEffect(new PotionEffect(PotionSleepParalysis.INSTANCE, ConfigHandler.maxStayTicks - mp.getTicks(), 0));
+                player.addPotionEffect(new PotionEffect(PotionSleepParalysis.INSTANCE, ConfigHandler.maxStayTicks - ownMp.getTicks(), 0));
 
             //Relocate if outside of MP
-            if(!mp.positionIsInMindPalace(player.getPosition())) {
+            if(!currentMp.positionIsInMindPalace(player.getPosition())) {
                 if(ConfigHandler.noMountAllowed && player.isRiding()) player.dismountRidingEntity();
-                Vec3d spawn = mp.getSpawnPos();
+                Vec3d spawn = currentMp.getSpawnPos();
                 player.setPositionAndUpdate(spawn.x, spawn.y, spawn.z);
                 player.fallDistance = 0;
             }
-            else if(mp.isReadyToKick() && !player.isPlayerSleeping()) { //Kick if time's up and not already in bed
+            else if(ownMp.isReadyToKick() && !player.isPlayerSleeping()) { //Kick if time's up and not already in bed
                 if(ConfigHandler.noMountAllowed && player.isRiding()) player.dismountRidingEntity();
-                mp.resetTick(player.world.getWorldTime());
-                teleportToDimension(player, mp.getOriginalDimension());
+                ownMp.resetTick(player.world.getWorldTime());
+                teleportToDimension(player, ownMp.getOriginalDimension());
             }
         }
     }
