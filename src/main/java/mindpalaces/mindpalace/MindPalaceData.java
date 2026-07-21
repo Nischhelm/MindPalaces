@@ -54,9 +54,17 @@ public class MindPalaceData extends WorldSavedData {
     }
 
     public MindPalace createMindPalace(){
-        int xPos = (ConfigHandler.sizeX + 1) * (ConfigHandler.sizeX + 1);
-        int zPos = (ConfigHandler.sizeZ + 6) * (ConfigHandler.mpIsShared ? 1 : mindPalaces.size());
-        return new MindPalace(new BlockPos(xPos, 1, zPos), ConfigHandler.sizeX, ConfigHandler.sizeY, ConfigHandler.sizeZ);
+        return createMindPalace(ConfigHandler.sizeX, ConfigHandler.sizeY, ConfigHandler.sizeZ);
+    }
+
+    public MindPalace createMindPalace(int sizeX, int sizeY, int sizeZ){
+        int xPos = (sizeX + 1) * (sizeX + 1);
+        int zPos = (sizeZ + 6) * (ConfigHandler.mpIsShared ? 1 : mindPalaces.size());
+        return new MindPalace(new BlockPos(xPos, 1, zPos), sizeX, sizeY, sizeZ);
+    }
+
+    public MindPalace createMindPalace(int sizeX, int sizeY, int sizeZ, BlockPos mpPos){
+        return new MindPalace(mpPos, sizeX, sizeY, sizeZ);
     }
 
     @Override

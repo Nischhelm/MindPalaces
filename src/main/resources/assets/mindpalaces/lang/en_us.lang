@@ -19,3 +19,13 @@ commands.mindpalaces.sharing.kickedall=All guests have been removed from your Mi
 commands.mindpalaces.sharing.kicked=%s has removed you from their Mind Palace
 commands.mindpalaces.sharing.kicked.specific=Removed %s from your Mind Palace
 commands.mindpalaces.sharing.notguest=%s is not currently in your Mind Palace
+
+commands.mindpalaces.create.invalidusage=Invalid usage. Use: /mindpalaces create <player> [posX posY posZ] [sizeX sizeY sizeZ]
+commands.mindpalaces.create.invalidsize=Invalid size values. Please provide valid numbers.
+commands.mindpalaces.create.invalidposition=Invalid position values. Please provide valid numbers.
+commands.mindpalaces.create.sizetoosmall=Size too small. Minimum size is 1x2x1.
+commands.mindpalaces.create.heighttoosmall=Height too small. Minimum height is 2.
+commands.mindpalaces.create.sizetoolarge=Size too large. Maximum width/depth is 1000.
+commands.mindpalaces.create.heighttoolarge=Height too large. Maximum height is 254.
+commands.mindpalaces.create.created=Created Mind Palace for %s with size %sx%sx%s
+commands.mindpalaces.create.received=You received a new Mind Palace with size %sx%sx%s
