@@ -79,7 +79,11 @@ public class ConfigHandler {
     @Config.Name("Held Item")
     public static String heldItem = "minecraft:clock";
 
-    @Config.Comment("The mind palaces walls, floor and ceiling will be made from this block. Breaking this block will not be allowed in the mind palace dimension, so do not use a block a player could manually place and want to remove again.")
+    @Config.Comment({
+            "The mind palaces walls, floor and ceiling will be made from this block.",
+            "Breaking this block isn't allowed in the mind palace dimension, so rather don't use a block a player could manually place and want to remove again.",
+            "Format: modid:blockname or modid:blockname:meta"
+    })
     @Config.Name("Wall Block")
     public static String wallBlock = "minecraft:bedrock";
 

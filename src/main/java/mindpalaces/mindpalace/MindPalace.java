@@ -4,6 +4,7 @@ import mindpalaces.MindPalaces;
 import mindpalaces.handler.ConfigHandler;
 import mindpalaces.util.SpawnFinder;
 import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
@@ -13,7 +14,7 @@ import net.minecraft.world.World;
 
 public class MindPalace {
 
-	public static Block wallBlock = null;
+	public static IBlockState wallBlock = null;
 
 	private final BlockPos mindPalacePos;
 	private final int sizeX, sizeY, sizeZ;
@@ -149,8 +150,25 @@ public class MindPalace {
 		World world = MindPalaces.getMPWorld();
 
 		if(wallBlock == null){
-			wallBlock = Block.getBlockFromName(ConfigHandler.wallBlock);
-			if(wallBlock == null) wallBlock = Blocks.BEDROCK;
+			String[] parts = ConfigHandler.wallBlock.split(":");
+			Block block;
+			int meta = 0;
+
+			if(parts.length >= 2) {
+				block = Block.getBlockFromName(parts[0] + ":" + parts[1]);
+				if(parts.length >= 3) {
+					try {
+						meta = Integer.parseInt(parts[2]);
+					} catch (NumberFormatException e) {
+						MindPalaces.LOGGER.warn("Invalid metadata in wallBlock config: {}", parts[2]);
+					}
+				}
+			} else {
+				block = Block.getBlockFromName(ConfigHandler.wallBlock);
+			}
+
+			if(block == null) block = Blocks.BEDROCK;
+			wallBlock = block.getStateFromMeta(meta);
 		}
 
 		Vec3i sizeV = new Vec3i(this.sizeX, this.sizeY, this.sizeZ);
@@ -166,8 +184,8 @@ public class MindPalace {
 				Vec3i corner2 = new Vec3i(mainAxisValue, sizeC.getY() - 1 + fullCubeShift, sizeC.getZ() - 1 + fullCubeShift);
 
 				for (BlockPos.MutableBlockPos blockPosMutable : BlockPos.getAllInBoxMutable(mindPalacePos.add(axis.cycle(corner1)), mindPalacePos.add(axis.cycle(corner2))))
-					if (world.getBlockState(blockPosMutable).getBlock() != wallBlock)
-						world.setBlockState(blockPosMutable, wallBlock.getDefaultState());
+					if (world.getBlockState(blockPosMutable) != wallBlock)
+						world.setBlockState(blockPosMutable, wallBlock);
 			}
 		}
 	}
