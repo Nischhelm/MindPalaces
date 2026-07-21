@@ -10,13 +10,16 @@ import mindpalaces.util.IEntityPlayer;
 import mindpalaces.util.SpawnFinder;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ITeleporter;
+import net.minecraftforge.event.entity.player.PlayerSleepInBedEvent;
 import net.minecraftforge.event.entity.player.SleepingTimeCheckEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.Event;
@@ -58,6 +61,43 @@ public class MPTeleporter implements ITeleporter {
     public static class TeleportHandler {
         public static Item travelItem = null;
 
+        private static boolean canTravelToMP(EntityPlayer player, World world, MindPalace mp) {
+            //Only allow each x ticks
+            if(!mp.isReadyToEnter(world.getWorldTime())) return false;
+            //Blacklisted Dimensions
+            if(Arrays.stream(ConfigHandler.blacklistedDimensions).anyMatch(dimId -> dimId == player.dimension)) return false;
+
+            //Has Item in hand
+            if(travelItem == null){
+                travelItem = Item.getByNameOrId(ConfigHandler.heldItem);
+                if(travelItem == null) travelItem = Items.CLOCK;
+            }
+            if(!player.getHeldItemMainhand().getItem().equals(travelItem) && !player.getHeldItemOffhand().getItem().equals(travelItem)) return false;
+
+            return true;
+        }
+
+        @SubscribeEvent
+        public static void showMessageOnBedEnter(PlayerSleepInBedEvent event) {
+            if(ConfigHandler.heldItem.isEmpty()) return;
+
+            EntityPlayer player = event.getEntityPlayer();
+            if(player.world.isRemote) return; // Server-side only
+
+            World world = player.getEntityWorld();
+            MindPalace mp = MindPalaceData.get().getForPlayer(player, true);
+
+            //Leaving MP
+            if(world.provider.getDimension() == MindPalaces.DIMENSION_ID) {
+                player.sendStatusMessage(new TextComponentTranslation("mindpalaces.teleport.leaving"), true);
+            }
+            //Entering MP
+            else {
+                if(!canTravelToMP(player, world, mp)) return;
+                player.sendStatusMessage(new TextComponentTranslation("mindpalaces.teleport.entering"), true);
+            }
+        }
+
         @SubscribeEvent
         public static void teleportOnPlayerSleep(SleepingTimeCheckEvent event) {
             if(ConfigHandler.heldItem.isEmpty()) return;
@@ -71,22 +111,12 @@ public class MPTeleporter implements ITeleporter {
             MindPalace mp = MindPalaceData.get().getForPlayer(player, true);
 
             //Teleport back
-            if(world.provider.getDimension() == MindPalaces.DIMENSION_ID)
+            if(world.provider.getDimension() == MindPalaces.DIMENSION_ID) {
                 ((IEntityPlayer) player).mp$setDimensionToTPTo(mp.getOriginalDimension()); //TP after wakeup
+            }
             //Teleport to MP
             else {
-                //Only allow each x ticks
-                if(!mp.isReadyToEnter(world.getWorldTime())) return;
-                //Blacklisted Dimensions
-                if(Arrays.stream(ConfigHandler.blacklistedDimensions).anyMatch(dimId -> dimId == player.dimension)) return;
-
-                //Has Item in hand
-                if(travelItem == null){
-                    travelItem = Item.getByNameOrId(ConfigHandler.heldItem);
-                    if(travelItem == null) travelItem = Items.CLOCK;
-                }
-                if(!player.getHeldItemMainhand().getItem().equals(travelItem) && !player.getHeldItemOffhand().getItem().equals(travelItem)) return;
-
+                if(!canTravelToMP(player, world, mp)) return;
                 //TP after wakeup
                 ((IEntityPlayer) player).mp$setDimensionToTPTo(MindPalaces.DIMENSION_ID);
             }

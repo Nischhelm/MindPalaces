@@ -1,5 +1,8 @@
 effects.mindpalaces.sleepparalysis=Sleep Paralysis
 
+mindpalaces.teleport.entering=Entering Mind Palace...
+mindpalaces.teleport.leaving=Leaving Mind Palace...
+
 commands.mindpalaces.invalidusage=Invalid usage. Use: /mindpalaces dream <with|alone|allow|reject> [player]
 commands.mindpalaces.sharing.disabled=Mind Palace sharing is disabled on this server
 commands.mindpalaces.sharing.sent=Invitation sent to %s to be guest in your Mind Palace
