@@ -2,7 +2,7 @@ package mindpalaces;
 
 import mindpalaces.compat.ReccomplexCompat;
 import mindpalaces.handler.ConfigHandler;
-import mindpalaces.network.CommandShareMindPalace;
+import mindpalaces.network.CommandMindPalace;
 import mindpalaces.world.MPBiomeHandler;
 import mindpalaces.world.MPWorldProvider;
 import net.minecraft.world.DimensionType;
@@ -44,7 +44,7 @@ public class MindPalaces {
 
 	@Mod.EventHandler
 	public void serverInit(FMLServerStartingEvent event) {
-		event.registerServerCommand(new CommandShareMindPalace());
+		event.registerServerCommand(new CommandMindPalace());
 	}
 
 	public static World getWorld(int dimension){

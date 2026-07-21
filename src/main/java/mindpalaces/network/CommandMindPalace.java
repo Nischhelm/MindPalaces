@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-public class CommandShareMindPalace implements ICommand {
+public class CommandMindPalace implements ICommand {
     @Override
     @Nonnull
     public String getName() {
