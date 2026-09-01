@@ -9,6 +9,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.World;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
+import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.event.world.ExplosionEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.Event;
@@ -35,6 +36,32 @@ public class MindPalaceEventHandler {
         if(!ConfigHandler.noExplosionsAllowed) return;
         if(event.getWorld().provider.getDimension() == MindPalaces.DIMENSION_ID)
             event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void preventWallBreak(BlockEvent.BreakEvent event){
+        World world = event.getWorld();
+        if(world.provider.getDimension() != MindPalaces.DIMENSION_ID) return;
+
+        EntityPlayer player = event.getPlayer();
+        MindPalace mp = MindPalaceData.get().getForPlayer(player, true);
+
+        if(mp.isWallBlock(event.getPos()))
+            event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void preventWallDrops(BlockEvent.HarvestDropsEvent event){
+        World world = event.getWorld();
+        if(world.provider.getDimension() != MindPalaces.DIMENSION_ID) return;
+
+        EntityPlayer player = event.getHarvester();
+        if(player == null) return;
+
+        MindPalace mp = MindPalaceData.get().getForPlayer(player, true);
+
+        if(mp.isWallBlock(event.getPos()))
+            event.getDrops().clear();
     }
 
     @SubscribeEvent

@@ -198,6 +198,23 @@ public class MindPalace {
 		return pos.getZ() >= mindPalacePos.getZ() && pos.getZ() <= mindPalacePos.getZ() + sizeZ; //adjusted for head
 	}
 
+	public boolean isWallBlock(BlockPos pos){
+		// Check if position is on any wall face
+
+		int minX = mindPalacePos.getX() - 1;
+		int maxX = mindPalacePos.getX() + sizeX;
+		if(pos.getX() == minX || pos.getX() == maxX) return true;
+
+		int minY = mindPalacePos.getY() - 1;
+		int maxY = mindPalacePos.getY() + sizeY;
+		if(pos.getY() == minY || pos.getY() == maxY) return true;
+
+		int minZ = mindPalacePos.getZ() - 1;
+		int maxZ = mindPalacePos.getZ() + sizeZ;
+        return pos.getZ() == minZ || pos.getZ() == maxZ;
+
+	}
+
 	public Vec3d getSpawnPos() {
 		World world = MindPalaces.getMPWorld();
 
