@@ -27,7 +27,7 @@ public class MindPalaces {
 
 	public static final String MODID = "mindpalaces";
 	public static final String MODNAME = "Mindpalaces";
-	public static final String MODVERSION = "1.2.1.2";
+	public static final String MODVERSION = "1.2.2";
 	public static final Logger LOGGER = LogManager.getLogger(MindPalaces.MODID);
 
 	public static final int DIMENSION_ID = 44;
