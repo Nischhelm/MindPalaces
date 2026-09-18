@@ -44,6 +44,9 @@ public class MPTeleporter implements ITeleporter {
         if(this.currentDim != MindPalaces.DIMENSION_ID) {
             //TO MP
             MindPalace mindPalace = MindPalaceData.get().prepareToTravel(player, this.currentDim);
+            mindPalace.setHasTimeLimit(true);
+            if(mindPalace.hasTimeLimit())
+                player.addPotionEffect(new PotionEffect(PotionSleepParalysis.INSTANCE, ConfigHandler.maxStayTicks));
             Vec3d mpPos = mindPalace.getSpawnPos();
             player.setLocationAndAngles(mpPos.x, mpPos.y, mpPos.z, yaw, player.rotationPitch);
         } else {
@@ -140,7 +143,7 @@ public class MPTeleporter implements ITeleporter {
             MindPalace ownMp = MindPalaceData.get().getForPlayer(player, true);
             MindPalace currentMp = MindPalaceData.get().getForPlayer(player, false);
 
-            if(ConfigHandler.maxStayTicks > 0 && player.world.getTotalWorldTime() % 70 == 7)
+            if(ownMp.hasTimeLimit() && ConfigHandler.maxStayTicks > 0 && player.world.getTotalWorldTime() % 70 == 7)
                 player.addPotionEffect(new PotionEffect(PotionSleepParalysis.INSTANCE, ConfigHandler.maxStayTicks - ownMp.getTicks(), 0));
 
             //Relocate if outside of MP

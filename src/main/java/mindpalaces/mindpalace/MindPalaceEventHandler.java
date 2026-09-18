@@ -87,7 +87,8 @@ public class MindPalaceEventHandler {
         if(world.getWorldTime() % 10 != 0) return; //enough to do it every 10 ticks
 
         MindPalace mp = MindPalaceData.get().getForPlayer(player, true);
-        mp.incrementTick();
+        if(mp.hasTimeLimit())
+            mp.incrementTick();
     }
 
     @SubscribeEvent

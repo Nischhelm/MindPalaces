@@ -100,6 +100,10 @@ public class ConfigHandler {
     @SuppressWarnings("unused")
     public static boolean waystonesCompat = true;
 
+    @Config.Comment("Traveling to MP using waystones will not give a timelimit if this setting is enabled.")
+    @Config.Name("Compat - Waystones Travel - No Time Limit")
+    public static boolean waystonesCompatEndless = false;
+
     @Config.Comment("Traveling to/from MP will not increase evolution points if this is enabled")
     @Config.Name("Compat - SRP no sleep points")
     @MixinConfig.MixinToggle(lateMixin = "mixins.mindpalaces.srp.json", defaultValue = true)

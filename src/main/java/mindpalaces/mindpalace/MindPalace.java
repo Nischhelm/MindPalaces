@@ -24,6 +24,7 @@ public class MindPalace {
 	private int originDimension = 0;
 	private int tick = 0;
 	private long lastTravelWorldTick = 0;
+	private boolean hasTimeLimit = true;
 
 	public MindPalace(BlockPos mindPalacePos, int size) {
 		this(mindPalacePos, size, size, size);
@@ -46,6 +47,8 @@ public class MindPalace {
 			newMP.setOriginalPosition(tags.getInteger(DataKeys.ORIGDIM), readBlockPosFromNBT(tags.getCompoundTag(DataKeys.ORIGPOS)));
 		if(tags.hasKey(DataKeys.SPAWNPOS))
 			newMP.setSpawnPosition(readVec3dFromNBT(tags.getCompoundTag(DataKeys.SPAWNPOS)));
+		if(tags.hasKey(DataKeys.HASTIMELIMIT))
+			newMP.hasTimeLimit = tags.getBoolean(DataKeys.HASTIMELIMIT);
 		return newMP.setTick(tags);
 	}
 
@@ -70,6 +73,7 @@ public class MindPalace {
 				nbt.setLong(DataKeys.LASTTICK, this.lastTravelWorldTick);
 				nbt.setInteger(DataKeys.TICK, this.tick);
 			}
+			nbt.setBoolean(DataKeys.HASTIMELIMIT, this.hasTimeLimit);
 		} catch (Exception e) {
 			MindPalaces.LOGGER.error("Error while writing MP to NBT!", e);
 		}
@@ -129,7 +133,7 @@ public class MindPalace {
 	}
 
 	public boolean isReadyToKick(){
-        return ConfigHandler.maxStayTicks >= 0 && this.tick > ConfigHandler.maxStayTicks;
+        return this.hasTimeLimit && ConfigHandler.maxStayTicks >= 0 && this.tick > ConfigHandler.maxStayTicks;
     }
 
 	public boolean isReadyToEnter(long currentWorldTick){
@@ -239,6 +243,16 @@ public class MindPalace {
 
 	public int getSizeZ() {
 		return sizeZ;
+	}
+
+	public boolean hasTimeLimit() {
+		return hasTimeLimit;
+	}
+
+	public void setHasTimeLimit(boolean hasTimeLimit) {
+		this.hasTimeLimit = hasTimeLimit;
+		if(!MindPalaceData.isLoading)
+			MindPalaceData.get().markDirty();
 	}
 
 	public enum WallAxis{

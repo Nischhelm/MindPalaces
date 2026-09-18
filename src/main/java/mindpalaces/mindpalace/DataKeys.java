@@ -18,6 +18,7 @@ public class DataKeys {
     public static final String ORIGDIM = "origDim";
     public static final String LASTTICK = "lastTravelWorldTick";
     public static final String TICK = "tick";
+    public static final String HASTIMELIMIT = "hasTimeLimit";
 
     // Sharing system keys
     public static final String UUID_GUEST = "uuid_guest";

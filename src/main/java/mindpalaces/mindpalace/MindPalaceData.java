@@ -194,7 +194,6 @@ public class MindPalaceData extends WorldSavedData {
         mp.generateMindPalace();
         mp.setOriginalPosition(originalDimension, player.getPosition());
         mp.resetTick(player.world.getWorldTime());
-        player.addPotionEffect(new PotionEffect(PotionSleepParalysis.INSTANCE, ConfigHandler.maxStayTicks));
 
         return mp;
     }
