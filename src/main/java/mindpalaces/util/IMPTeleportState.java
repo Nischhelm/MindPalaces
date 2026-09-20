@@ -12,4 +12,7 @@ public interface IMPTeleportState {
 
     // PREPARE -> READY
     void mp$setReady();
+
+    // Trick the anti cheat
+    void mp$setGoodPosition(double posX, double posY, double posZ);
 }

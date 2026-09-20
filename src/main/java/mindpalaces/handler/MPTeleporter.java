@@ -55,6 +55,10 @@ public class MPTeleporter implements ITeleporter {
 
             BlockPos origPos = SpawnFinder.findOriginalSpawn(player, targetWorld, mindPalace.getOriginalPosition(), mindPalace.getOriginalDimension());
             player.setLocationAndAngles(origPos.getX() + 0.5, origPos.getY(), origPos.getZ() + 0.5, yaw, player.rotationPitch);
+
+            // Fix anti-cheat resetting position...
+            ((IMPTeleportState) ((EntityPlayerMP)player).connection).mp$setGoodPosition(origPos.getX()+0.5, origPos.getY(), origPos.getZ()+0.5);
+
             player.removeActivePotionEffect(PotionSleepParalysis.INSTANCE);
         }
     }

@@ -17,6 +17,11 @@ public abstract class NetHandlerPlayServerMixin implements IMPTeleportState {
     @Unique private TPState mp$playerTpState = TPState.IDLE;
     @Unique private int mp$targetDimension = 0;
 
+    @Shadow public EntityPlayerMP player;
+    @Shadow private double firstGoodX;
+    @Shadow private double firstGoodY;
+    @Shadow private double firstGoodZ;
+
     @Override
     public void mp$setDimensionToTPTo(int targetDimension){
         if(this.mp$playerTpState != TPState.IDLE)
@@ -37,7 +42,12 @@ public abstract class NetHandlerPlayServerMixin implements IMPTeleportState {
         mp$playerTpState = TPState.READY;
     }
 
-    @Shadow public EntityPlayerMP player;
+    @Override
+    public void mp$setGoodPosition(double posX, double posY, double posZ) {
+        this.firstGoodX = posX;
+        this.firstGoodY = posY;
+        this.firstGoodZ = posZ;
+    }
 
     @Inject(
             method = "update",
