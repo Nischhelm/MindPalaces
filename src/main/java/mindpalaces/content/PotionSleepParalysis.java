@@ -1,6 +1,6 @@
 package mindpalaces.content;
 
-import mindpalaces.MindPalaces;
+import mindpalaces.Tags;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.potion.Potion;
@@ -21,8 +21,8 @@ public class PotionSleepParalysis extends Potion {
 
     protected PotionSleepParalysis() {
         super(true, 0xFFFFFF);
-        this.texture = new ResourceLocation(MindPalaces.MODID, "textures/effects/sleepparalysis.png");
-        this.setRegistryName(MindPalaces.MODID, "sleepparalysis");
+        this.texture = new ResourceLocation(Tags.MODID, "textures/effects/sleepparalysis.png");
+        this.setRegistryName(Tags.MODID, "sleepparalysis");
         this.setPotionName("effects.mindpalaces.sleepparalysis");
     }
 

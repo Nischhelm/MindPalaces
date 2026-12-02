@@ -4,6 +4,7 @@ import crafttweaker.annotations.ZenDoc;
 import crafttweaker.annotations.ZenRegister;
 import crafttweaker.api.player.IPlayer;
 import mindpalaces.MindPalaces;
+import mindpalaces.Tags;
 import mindpalaces.content.PotionSleepParalysis;
 import mindpalaces.handler.ConfigHandler;
 import mindpalaces.handler.MPTeleporter;
@@ -17,7 +18,7 @@ import stanhebben.zenscript.annotations.ZenClass;
 import stanhebben.zenscript.annotations.ZenMethod;
 
 @ZenRegister
-@ZenClass("mods."+ MindPalaces.MODID+".TeleportUtil")
+@ZenClass("mods."+ Tags.MODID+".TeleportUtil")
 @SuppressWarnings("unused")
 public class TeleportUtil {
     @ZenMethod

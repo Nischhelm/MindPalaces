@@ -2,7 +2,7 @@ package mindpalaces.handler;
 
 import fermiumbooter.FermiumRegistryAPI;
 import fermiumbooter.annotations.MixinConfig;
-import mindpalaces.MindPalaces;
+import mindpalaces.Tags;
 import mindpalaces.mindpalace.MindPalace;
 import net.minecraftforge.common.config.Config;
 import net.minecraftforge.common.config.ConfigManager;
@@ -12,8 +12,8 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-@Config(modid = MindPalaces.MODID)
-@MixinConfig(name = MindPalaces.MODID, classloadEarly = true)
+@Config(modid = Tags.MODID)
+@MixinConfig(name = Tags.MODID, classloadEarly = true)
 public class ConfigHandler {
     static {
         FermiumRegistryAPI.enqueueMixin("mixins.mindpalaces.vanilla.json");
@@ -121,14 +121,14 @@ public class ConfigHandler {
     @Config.Name("Allow Mind Palace Sharing")
     public static boolean allowSharing = true;
 
-    @Mod.EventBusSubscriber(modid = MindPalaces.MODID)
+    @Mod.EventBusSubscriber(modid = Tags.MODID)
     @SuppressWarnings("unused")
     private static class EventHandler {
         @SubscribeEvent
         @SideOnly(Side.CLIENT)
         public static void onConfigChanged(ConfigChangedEvent.OnConfigChangedEvent event) {
-            if(event.getModID().equals(MindPalaces.MODID)) {
-                ConfigManager.sync(MindPalaces.MODID, Config.Type.INSTANCE);
+            if(event.getModID().equals(Tags.MODID)) {
+                ConfigManager.sync(Tags.MODID, Config.Type.INSTANCE);
                 MindPalace.wallBlock = null;
                 MPTeleporter.TeleportHandler.travelItem = null;
             }

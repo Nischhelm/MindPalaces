@@ -1,6 +1,7 @@
 package mindpalaces.mindpalace;
 
 import mindpalaces.MindPalaces;
+import mindpalaces.Tags;
 import mindpalaces.content.PotionSleepParalysis;
 import mindpalaces.handler.ConfigHandler;
 import net.minecraft.entity.player.EntityPlayer;
@@ -83,7 +84,7 @@ public class MindPalaceData extends WorldSavedData {
                 );
             }
         } catch (Exception e){
-            MindPalaces.LOGGER.error("CRITICAL: Failed to read Mind Palace data! Some mind palaces might be lost.", e);
+            Tags.LOGGER.error("CRITICAL: Failed to read Mind Palace data! Some mind palaces might be lost.", e);
         }
 
         // Load dreamingAt connections
@@ -98,7 +99,7 @@ public class MindPalaceData extends WorldSavedData {
                     );
                 }
             } catch (Exception e) {
-                MindPalaces.LOGGER.error("Failed to read dreamingAt connections. Active shares might be lost.", e);
+                Tags.LOGGER.error("Failed to read dreamingAt connections. Active shares might be lost.", e);
             }
         }
 
@@ -114,7 +115,7 @@ public class MindPalaceData extends WorldSavedData {
                     );
                 }
             } catch (Exception e) {
-                MindPalaces.LOGGER.error("Failed to read pending invitations. Pending invites might be lost.", e);
+                Tags.LOGGER.error("Failed to read pending invitations. Pending invites might be lost.", e);
             }
         }
 
@@ -164,7 +165,7 @@ public class MindPalaceData extends WorldSavedData {
         MindPalace mp = mindPalaces.get(player.getUniqueID());
         if(mp == null) {
             mp = this.createMindPalace();
-            MindPalaces.LOGGER.info("Creating Mind Palace #{} for {} with uuid {}", mindPalaces.size(), player.getName(), player.getUniqueID().toString());
+            Tags.LOGGER.info("Creating Mind Palace #{} for {} with uuid {}", mindPalaces.size(), player.getName(), player.getUniqueID().toString());
             this.setMindPalace(player, mp);
         }
 

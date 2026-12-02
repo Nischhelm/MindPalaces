@@ -1,6 +1,6 @@
 package mindpalaces.mixin.vanilla;
 
-import mindpalaces.MindPalaces;
+import mindpalaces.Tags;
 import mindpalaces.handler.MPTeleporter;
 import mindpalaces.util.IMPTeleportState;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -25,7 +25,7 @@ public abstract class NetHandlerPlayServerMixin implements IMPTeleportState {
     @Override
     public void mp$setDimensionToTPTo(int targetDimension){
         if(this.mp$playerTpState != TPState.IDLE)
-            MindPalaces.LOGGER.warn("Mind palace tp state of {} switched unexpectedly from {} to PREPARE in dim{}", this.player.getName(), this.mp$playerTpState, this.player.dimension);
+            Tags.LOGGER.warn("Mind palace tp state of {} switched unexpectedly from {} to PREPARE in dim{}", this.player.getName(), this.mp$playerTpState, this.player.dimension);
         this.mp$playerTpState = TPState.PREPARE;
         this.mp$targetDimension = targetDimension;
     }
@@ -38,7 +38,7 @@ public abstract class NetHandlerPlayServerMixin implements IMPTeleportState {
     @Override
     public void mp$setReady(){
         if(this.mp$playerTpState != TPState.PREPARE)
-            MindPalaces.LOGGER.warn("Mind palace tp state of {} switched unexpectedly from {} to READY in dim{}", this.player.getName(), this.mp$playerTpState, this.player.dimension);
+            Tags.LOGGER.warn("Mind palace tp state of {} switched unexpectedly from {} to READY in dim{}", this.player.getName(), this.mp$playerTpState, this.player.dimension);
         mp$playerTpState = TPState.READY;
     }
 

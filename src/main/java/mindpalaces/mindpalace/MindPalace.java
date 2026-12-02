@@ -1,6 +1,7 @@
 package mindpalaces.mindpalace;
 
 import mindpalaces.MindPalaces;
+import mindpalaces.Tags;
 import mindpalaces.handler.ConfigHandler;
 import mindpalaces.util.SpawnFinder;
 import net.minecraft.block.Block;
@@ -62,7 +63,7 @@ public class MindPalace {
 			if(this.mindPalacePos != null)
 				nbt.setTag(DataKeys.MPPOS, writeBlockPosToNBT(this.mindPalacePos));
 			else {
-				MindPalaces.LOGGER.error("Error while writing MP to NBT! MP didn't have a position, this should really not happen.");
+				Tags.LOGGER.error("Error while writing MP to NBT! MP didn't have a position, this should really not happen.");
 
 			}
 			if(this.spawnPos != null)
@@ -75,7 +76,7 @@ public class MindPalace {
 			}
 			nbt.setBoolean(DataKeys.HASTIMELIMIT, this.hasTimeLimit);
 		} catch (Exception e) {
-			MindPalaces.LOGGER.error("Error while writing MP to NBT!", e);
+			Tags.LOGGER.error("Error while writing MP to NBT!", e);
 		}
 
 		return nbt;
@@ -164,7 +165,7 @@ public class MindPalace {
 					try {
 						meta = Integer.parseInt(parts[2]);
 					} catch (NumberFormatException e) {
-						MindPalaces.LOGGER.warn("Invalid metadata in wallBlock config: {}", parts[2]);
+						Tags.LOGGER.warn("Invalid metadata in wallBlock config: {}", parts[2]);
 					}
 				}
 			} else {

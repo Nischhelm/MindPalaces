@@ -14,21 +14,14 @@ import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
 @Mod(
-		modid = MindPalaces.MODID,
-		name = MindPalaces.MODNAME,
-		version = MindPalaces.MODVERSION,
+		modid = Tags.MODID,
+		name = Tags.NAME,
+		version = Tags.VERSION,
 		dependencies = "required-after:fermiumbooter@[1.6.4,)"
 )
 public class MindPalaces {
-
-	public static final String MODID = "mindpalaces";
-	public static final String MODNAME = "Mindpalaces";
-	public static final String MODVERSION = "1.2.3";
-	public static final Logger LOGGER = LogManager.getLogger(MindPalaces.MODID);
 
 	public static final int DIMENSION_ID = 44;
 	

@@ -1,6 +1,6 @@
 package mindpalaces.world;
 
-import mindpalaces.MindPalaces;
+import mindpalaces.Tags;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.common.BiomeManager;
@@ -28,6 +28,6 @@ public class MPBiomeHandler {
 	
 	@SubscribeEvent
 	public static void onRegisterBiomes(RegistryEvent.Register<Biome> event) {
-		event.getRegistry().register(mindPalaceBiome.setRegistryName(MindPalaces.MODID, "Mind Palace"));
+		event.getRegistry().register(mindPalaceBiome.setRegistryName(Tags.MODID, "Mind Palace"));
 	}
 }
