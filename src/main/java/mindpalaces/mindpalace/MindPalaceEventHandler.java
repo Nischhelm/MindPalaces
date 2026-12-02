@@ -44,7 +44,7 @@ public class MindPalaceEventHandler {
         if(world.provider.getDimension() != MindPalaces.DIMENSION_ID) return;
 
         EntityPlayer player = event.getPlayer();
-        MindPalace mp = MindPalaceData.get().getForPlayer(player, true);
+        MindPalace mp = MindPalaceData.get().getForPlayer(player, false);
 
         if(mp.isWallBlock(event.getPos()))
             event.setCanceled(true);
@@ -58,7 +58,7 @@ public class MindPalaceEventHandler {
         EntityPlayer player = event.getHarvester();
         if(player == null) return;
 
-        MindPalace mp = MindPalaceData.get().getForPlayer(player, true);
+        MindPalace mp = MindPalaceData.get().getForPlayer(player, false);
 
         if(mp.isWallBlock(event.getPos()))
             event.getDrops().clear();
@@ -72,7 +72,7 @@ public class MindPalaceEventHandler {
         if(world.isRemote) return;
         if(world.getTotalWorldTime() % ConfigHandler.repairSpeed != 0) return;
 
-        world.playerEntities.forEach(player -> MindPalaceData.get().getForPlayer(player, true).generateMindPalace());
+        world.playerEntities.forEach(player -> MindPalaceData.get().getForPlayer(player, false).generateMindPalace());
     }
 
     @SubscribeEvent

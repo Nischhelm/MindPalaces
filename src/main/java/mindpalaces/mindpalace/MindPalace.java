@@ -203,20 +203,13 @@ public class MindPalace {
 	}
 
 	public boolean isWallBlock(BlockPos pos){
-		// Check if position is on any wall face
+		int minX = mindPalacePos.getX() - 1, maxX = mindPalacePos.getX() + sizeX;
+		int minY = mindPalacePos.getY() - 1, maxY = mindPalacePos.getY() + sizeY;
+		int minZ = mindPalacePos.getZ() - 1, maxZ = mindPalacePos.getZ() + sizeZ;
+		int x = pos.getX(), y = pos.getY(), z = pos.getZ();
 
-		int minX = mindPalacePos.getX() - 1;
-		int maxX = mindPalacePos.getX() + sizeX;
-		if(pos.getX() == minX || pos.getX() == maxX) return true;
-
-		int minY = mindPalacePos.getY() - 1;
-		int maxY = mindPalacePos.getY() + sizeY;
-		if(pos.getY() == minY || pos.getY() == maxY) return true;
-
-		int minZ = mindPalacePos.getZ() - 1;
-		int maxZ = mindPalacePos.getZ() + sizeZ;
-        return pos.getZ() == minZ || pos.getZ() == maxZ;
-
+		if(x < minX || x > maxX || y < minY || y > maxY || z < minZ || z > maxZ) return false;
+		return x == minX || x == maxX || y == minY || y == maxY || z == minZ || z == maxZ;
 	}
 
 	public Vec3d getSpawnPos() {
