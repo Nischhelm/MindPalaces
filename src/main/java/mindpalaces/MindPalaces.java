@@ -21,7 +21,7 @@ import org.apache.logging.log4j.Logger;
 		modid = MindPalaces.MODID,
 		name = MindPalaces.MODNAME,
 		version = MindPalaces.MODVERSION,
-		dependencies = "required-after:fermiumbooter@[1.3.0,)"
+		dependencies = "required-after:fermiumbooter@[1.6.4,)"
 )
 public class MindPalaces {
 

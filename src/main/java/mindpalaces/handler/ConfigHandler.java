@@ -1,5 +1,6 @@
 package mindpalaces.handler;
 
+import fermiumbooter.FermiumRegistryAPI;
 import fermiumbooter.annotations.MixinConfig;
 import mindpalaces.MindPalaces;
 import mindpalaces.mindpalace.MindPalace;
@@ -12,8 +13,12 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 @Config(modid = MindPalaces.MODID)
-@MixinConfig(name = MindPalaces.MODID)
+@MixinConfig(name = MindPalaces.MODID, classloadEarly = true)
 public class ConfigHandler {
+    static {
+        FermiumRegistryAPI.enqueueMixin("mixins.mindpalaces.vanilla.json");
+    }
+
     @Config.Comment("Each mind palace will be a cube of [sizeX x sizeY x sizeZ] air blocks surrounded by bedrock")
     @Config.Name("Size X")
     @Config.RangeInt(min = 1)
@@ -94,7 +99,7 @@ public class ConfigHandler {
 
     @Config.Comment("Will save the original position of the player when traveling to the mind palace using waystones/warp scrolls, so players can return using their bed and will be kicked normally after 10 minutes.")
     @Config.Name("Compat - Waystones Travel")
-    @MixinConfig.MixinToggle(lateMixin = "mixins.mindpalaces.waystones.json", defaultValue = true)
+    @MixinConfig.MixinToggle(mixinJson = "mixins.mindpalaces.waystones.json", defaultValue = true)
     @MixinConfig.CompatHandling(modid = "waystones", desired = true, warnIngame = false, reason = "Waystones compat handling needs Waystones to work")
     @Config.RequiresMcRestart
     @SuppressWarnings("unused")
@@ -106,7 +111,7 @@ public class ConfigHandler {
 
     @Config.Comment("Traveling to/from MP will not increase evolution points if this is enabled")
     @Config.Name("Compat - SRP no sleep points")
-    @MixinConfig.MixinToggle(lateMixin = "mixins.mindpalaces.srp.json", defaultValue = true)
+    @MixinConfig.MixinToggle(mixinJson = "mixins.mindpalaces.srp.json", defaultValue = true)
     @MixinConfig.CompatHandling(modid = "srparasites", desired = true, warnIngame = false, reason = "SRP compat handling needs SRP to work")
     @Config.RequiresMcRestart
     @SuppressWarnings("unused")
