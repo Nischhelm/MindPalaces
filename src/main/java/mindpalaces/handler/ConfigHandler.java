@@ -117,6 +117,14 @@ public class ConfigHandler {
     @SuppressWarnings("unused")
     public static boolean srpCompat = true;
 
+    @Config.Comment("Comforts' Well-Rested setting will not stop players from sleeping in their mind palace bed to leave")
+    @Config.Name("Compat - Comforts ignore Well-Rested")
+    @MixinConfig.MixinToggle(mixinJson = "mixins.mindpalaces.comforts.json", defaultValue = true)
+    @MixinConfig.CompatHandling(modid = "comforts", desired = true, warnIngame = false, reason = "Comforts compat handling needs Comforts to work")
+    @Config.RequiresMcRestart
+    @SuppressWarnings("unused")
+    public static boolean comfortsCompat = true;
+
     @Config.Comment("Allow players to share their Mind Palace with other players using /mindpalaces dream with/alone")
     @Config.Name("Allow Mind Palace Sharing")
     public static boolean allowSharing = true;

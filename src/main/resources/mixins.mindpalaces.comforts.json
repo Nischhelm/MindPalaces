@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "mindpalaces.mixin.comforts",
+  "refmap": "mixins.mindpalaces.refmap.json",
+  "compatibilityLevel": "JAVA_8",
+  "target": "@env(DEFAULT)",
+  "minVersion": "0.8",
+  "mixins": [
+    "CapabilityWellRestedMixin"
+  ],
+  "injectors": {
+    "maxShiftBy": 10
+  }
+}

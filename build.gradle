@@ -62,6 +62,7 @@ dependencies {
     implementation fg.deobf("curse.maven:waystones-${waystones_version}")
     compileOnly fg.deobf("curse.maven:recurrent-complex-${reccomplex_version}")
     compileOnly fg.deobf("curse.maven:scape-and-run-parasites-${srparasites_version}")
+    compileOnly fg.deobf("curse.maven:comforts-${comforts_version}")
 
     compileOnly fg.deobf("CraftTweaker2:CraftTweaker2-${crafttweaker_version}")
     compileOnly fg.deobf("CraftTweaker2:ZenScript:${zs_version}")
