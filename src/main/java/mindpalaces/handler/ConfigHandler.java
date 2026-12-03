@@ -125,6 +125,14 @@ public class ConfigHandler {
     @SuppressWarnings("unused")
     public static boolean comfortsCompat = true;
 
+    @Config.Comment("Bloodmoons will not stop players from sleeping in their mind palace bed to leave")
+    @Config.Name("Compat - Bloodmoon allow leaving")
+    @MixinConfig.MixinToggle(mixinJson = "mixins.mindpalaces.bloodmoon.json", defaultValue = true)
+    @MixinConfig.CompatHandling(modid = "bloodmoon", desired = true, warnIngame = false, reason = "Bloodmoon compat handling needs Bloodmoon to work")
+    @Config.RequiresMcRestart
+    @SuppressWarnings("unused")
+    public static boolean bloodmoonCompat = true;
+
     @Config.Comment("Allow players to share their Mind Palace with other players using /mindpalaces dream with/alone")
     @Config.Name("Allow Mind Palace Sharing")
     public static boolean allowSharing = true;
