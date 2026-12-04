@@ -41,6 +41,7 @@ public class MindPalaceEventHandler {
     @SubscribeEvent
     public static void preventWallBreak(BlockEvent.BreakEvent event){
         World world = event.getWorld();
+        if(world.isRemote) return;
         if(world.provider.getDimension() != MindPalaces.DIMENSION_ID) return;
 
         EntityPlayer player = event.getPlayer();
@@ -53,6 +54,7 @@ public class MindPalaceEventHandler {
     @SubscribeEvent
     public static void preventWallDrops(BlockEvent.HarvestDropsEvent event){
         World world = event.getWorld();
+        if(world.isRemote) return;
         if(world.provider.getDimension() != MindPalaces.DIMENSION_ID) return;
 
         EntityPlayer player = event.getHarvester();

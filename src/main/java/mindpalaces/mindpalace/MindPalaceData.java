@@ -11,6 +11,7 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.storage.WorldSavedData;
+import net.minecraftforge.fml.common.FMLCommonHandler;
 
 import javax.annotation.Nonnull;
 import java.util.Collection;
@@ -32,9 +33,9 @@ public class MindPalaceData extends WorldSavedData {
     }
 
     public static MindPalaceData get(){
-        World world = MindPalaces.getOverworld();
+        World world = FMLCommonHandler.instance().getMinecraftServerInstance() == null ? null : MindPalaces.getOverworld();
 
-        if(world.isRemote){ //should never happen but protection against other mods
+        if(world == null || world.isRemote){ //should never happen but protection against other mods
             if(clientCache == null) clientCache = new MindPalaceData(KEY);
             return clientCache;
         }
