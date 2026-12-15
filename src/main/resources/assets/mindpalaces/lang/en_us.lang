@@ -2,6 +2,8 @@ effects.mindpalaces.sleepparalysis=Sleep Paralysis
 
 mindpalaces.teleport.entering=Entering Mind Palace...
 mindpalaces.teleport.leaving=Leaving Mind Palace...
+mindpalaces.item.blocked=This item can't be used in the Mind Palace
+mindpalaces.block.blocked=This block can't be used in the Mind Palace
 
 commands.mindpalaces.invalidusage=Invalid usage. Use: /mindpalaces dream <with|alone|allow|reject> [player]
 commands.mindpalaces.sharing.disabled=Mind Palace sharing is disabled on this server

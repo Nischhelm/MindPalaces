@@ -4,6 +4,7 @@ import fermiumbooter.FermiumRegistryAPI;
 import fermiumbooter.annotations.MixinConfig;
 import mindpalaces.Tags;
 import mindpalaces.mindpalace.MindPalace;
+import mindpalaces.mindpalace.MindPalaceEventHandler;
 import net.minecraftforge.common.config.Config;
 import net.minecraftforge.common.config.ConfigManager;
 import net.minecraftforge.fml.client.event.ConfigChangedEvent;
@@ -43,6 +44,35 @@ public class ConfigHandler {
     @Config.Comment("If set to true, will stop any Living Entity spawn inside Mind Palace")
     @Config.Name("Disallow Mobs")
     public static boolean noMobsAllowed = true;
+
+    @Config.Comment({
+            "These items can't be used inside the Mind Palace, for example because they would place an entity which gets removed immediately.",
+            "Format: modid:itemname or modid:itemname:meta"
+    })
+    @Config.Name("Blocked Items")
+    public static String[] blockedItems = {
+            "minecraft:spawn_egg",
+            "quark:diamond_heart",
+            "iceandfire:dragon_skull",
+            "iceandfire:hippogryph_skull",
+            "iceandfire:cyclops_skull",
+            "iceandfire:cockatrice_skull",
+            "iceandfire:stymphalian_skull",
+            "iceandfire:troll_skull",
+            "iceandfire:amphithere_skull",
+            "iceandfire:seaserpent_skull",
+            "iceandfire:hydra_skull",
+            "lycanitesmobs:halloweentreat",
+            "lycanitesmobs:wintergift",
+            "lycanitesmobs:wintergiftlarge"
+    };
+
+    @Config.Comment({
+            "These blocks can't be right-clicked inside the Mind Palace.",
+            "Format: modid:blockname or modid:blockname:meta"
+    })
+    @Config.Name("Blocked Blocks")
+    public static String[] blockedBlocks = {};
 
     @Config.Comment("If set to true, will stop any Explosions inside Mind Palace")
     @Config.Name("Disallow Explosions")
@@ -147,6 +177,8 @@ public class ConfigHandler {
                 ConfigManager.sync(Tags.MODID, Config.Type.INSTANCE);
                 MindPalace.wallBlock = null;
                 MPTeleporter.TeleportHandler.travelItem = null;
+                MindPalaceEventHandler.blockedItems = null;
+                MindPalaceEventHandler.blockedBlocks = null;
             }
         }
     }
