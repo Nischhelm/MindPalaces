@@ -1,9 +1,10 @@
 package mindpalaces.network;
 
 import com.mojang.authlib.GameProfile;
+import mindpalaces.MindPalaces;
 import mindpalaces.handler.ConfigHandler;
-import mindpalaces.mindpalace.MindPalace;
 import mindpalaces.mindpalace.MindPalaceData;
+import mindpalaces.mindpalace.MindPalaceLayout;
 import mindpalaces.mindpalace.MindPalaceSharingManager;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
@@ -13,6 +14,8 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.text.TextComponentTranslation;
 
 import javax.annotation.Nonnull;
@@ -29,8 +32,8 @@ public class CommandMindPalace implements ICommand {
     @Override
     @Nonnull
     public String getUsage(@Nonnull ICommandSender sender) {
-        if (sender.canUseCommand(2, "mindpalaces.create")) {
-            return "/mindpalaces <dream|create> ...";
+        if (sender.canUseCommand(2, "mindpalaces.expand")) {
+            return "/mindpalaces <dream|expand> ...";
         }
         return "/mindpalaces dream <with|alone|allow|reject> [player]";
     }
@@ -47,13 +50,13 @@ public class CommandMindPalace implements ICommand {
 
         String mainCommand = args[0];
 
-        if ("create".equals(mainCommand)) {
-            handleCreate(server, sender, args);
-            return;
-        }
-
         if (!(sender instanceof EntityPlayer)) return;
         EntityPlayer player = (EntityPlayer) sender;
+
+        if ("expand".equals(mainCommand)) {
+            handleExpand(player, args);
+            return;
+        }
 
         if (!"dream".equals(mainCommand)) throw new CommandException("commands.mindpalaces.invalidusage");
         if (args.length < 2) throw new CommandException("commands.mindpalaces.invalidusage");
@@ -201,79 +204,27 @@ public class CommandMindPalace implements ICommand {
         }
     }
 
-    private void handleCreate(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
-        if (!sender.canUseCommand(2, "mindpalaces.create")) throw new CommandException("commands.generic.permission");
-        if (args.length < 2) throw new CommandException("commands.mindpalaces.create.invalidusage");
-
-        String targetName = args[1];
-        EntityPlayerMP targetPlayer = server.getPlayerList().getPlayerByUsername(targetName);
-
-        if (targetPlayer == null) throw new CommandException("commands.generic.player.notFound", targetName);
+    private void handleExpand(EntityPlayer player, String[] args) throws CommandException {
+        if (!player.canUseCommand(2, "mindpalaces.expand")) throw new CommandException("commands.generic.permission");
+        if (args.length != 2 || !("wall".equals(args[1]) || "room".equals(args[1]))) throw new CommandException("commands.mindpalaces.expand.invalidusage");
+        if (player.dimension != MindPalaces.DIMENSION_ID) throw new CommandException("commands.mindpalaces.expand.notinmp");
 
         MindPalaceData data = MindPalaceData.get();
-        MindPalace newMP;
-        int sizeX, sizeY, sizeZ;
+        if (!data.canExpand(player)) throw new CommandException("commands.mindpalaces.expand.notowner");
 
-        if (args.length == 2) {
-            // No pos, no size - use defaults
-            newMP = data.createMindPalace();
-            sizeX = ConfigHandler.sizeX;
-            sizeY = ConfigHandler.sizeY;
-            sizeZ = ConfigHandler.sizeZ;
-        } else if (args.length == 5) {
-            // Pos specified, size default
-            int posX, posY, posZ;
-            try {
-                posX = Integer.parseInt(args[2]);
-                posY = Integer.parseInt(args[3]);
-                posZ = Integer.parseInt(args[4]);
-            } catch (NumberFormatException e) {
-                throw new CommandException("commands.mindpalaces.create.invalidposition");
-            }
+        Vec3d eyes = player.getPositionEyes(1);
+        Vec3d end = eyes.add(player.getLookVec().scale(32));
+        RayTraceResult hit = player.world.rayTraceBlocks(eyes, end, false, true, false);
+        if (hit == null || hit.typeOfHit != RayTraceResult.Type.BLOCK) throw new CommandException("commands.mindpalaces.expand.notawall");
 
-            sizeX = ConfigHandler.sizeX;
-            sizeY = ConfigHandler.sizeY;
-            sizeZ = ConfigHandler.sizeZ;
+        MindPalaceLayout layout = data.getForPlayer(player, false).getLayout();
+        MindPalaceLayout.ExpandResult result = "wall".equals(args[1])
+                ? layout.pushWall(hit.getBlockPos(), hit.sideHit)
+                : layout.addRoom(hit.getBlockPos(), hit.sideHit);
 
-            if (posY + sizeY > 255) throw new CommandException("commands.mindpalaces.create.heighttoolarge");
-
-            BlockPos mpPos = new BlockPos(posX, posY, posZ);
-            newMP = data.createMindPalace(sizeX, sizeY, sizeZ, mpPos);
-        } else if (args.length == 8) {
-            // Both pos and size specified
-            int posX, posY, posZ;
-            try {
-                posX = Integer.parseInt(args[2]);
-                posY = Integer.parseInt(args[3]);
-                posZ = Integer.parseInt(args[4]);
-            } catch (NumberFormatException e) {
-                throw new CommandException("commands.mindpalaces.create.invalidposition");
-            }
-
-            try {
-                sizeX = Integer.parseInt(args[5]);
-                sizeY = Integer.parseInt(args[6]);
-                sizeZ = Integer.parseInt(args[7]);
-            } catch (NumberFormatException e) {
-                throw new CommandException("commands.mindpalaces.create.invalidsize");
-            }
-
-            if (sizeX < 1 || sizeZ < 1) throw new CommandException("commands.mindpalaces.create.sizetoosmall");
-            if (sizeY < 2) throw new CommandException("commands.mindpalaces.create.heighttoosmall");
-            if (sizeX > 1000 || sizeZ > 1000) throw new CommandException("commands.mindpalaces.create.sizetoolarge");
-            if (sizeY > 254) throw new CommandException("commands.mindpalaces.create.heighttoolarge");
-            if (posY + sizeY > 255) throw new CommandException("commands.mindpalaces.create.heighttoolarge");
-
-            BlockPos mpPos = new BlockPos(posX, posY, posZ);
-            newMP = data.createMindPalace(sizeX, sizeY, sizeZ, mpPos);
-        } else {
-            throw new CommandException("commands.mindpalaces.create.invalidusage");
-        }
-
-        data.setMindPalace(targetPlayer, newMP);
-
-        sender.sendMessage(new TextComponentTranslation("commands.mindpalaces.create.created", targetName, sizeX, sizeY, sizeZ));
-        targetPlayer.sendMessage(new TextComponentTranslation("commands.mindpalaces.create.received", sizeX, sizeY, sizeZ));
+        if (result != MindPalaceLayout.ExpandResult.SUCCESS)
+            throw new CommandException("commands.mindpalaces.expand." + result.name().toLowerCase(Locale.ROOT));
+        player.sendMessage(new TextComponentTranslation("commands.mindpalaces.expand.success"));
     }
 
     private UUID parseAndVerifyInvitation(EntityPlayer player, String uuidArg) throws CommandException {
@@ -340,29 +291,16 @@ public class CommandMindPalace implements ICommand {
     @Nonnull
     public List<String> getTabCompletions(@Nonnull MinecraftServer server, @Nonnull ICommandSender sender, String[] args, @Nullable BlockPos targetPos) {
         if (args.length == 1) {
-            if (sender.canUseCommand(2, "mindpalaces.create")) {
-                return CommandBase.getListOfStringsMatchingLastWord(args, "dream", "create");
+            if (sender.canUseCommand(2, "mindpalaces.expand")) {
+                return CommandBase.getListOfStringsMatchingLastWord(args, "dream", "expand");
             }
             return CommandBase.getListOfStringsMatchingLastWord(args, "dream");
         } else if (args.length == 2) {
             if ("dream".equals(args[0])) {
                 return CommandBase.getListOfStringsMatchingLastWord(args, "with", "allow", "reject", "alone");
-            } else if ("create".equals(args[0]) && sender.canUseCommand(2, "mindpalaces.create")) {
-                return CommandBase.getListOfStringsMatchingLastWord(args, server.getOnlinePlayerNames());
+            } else if ("expand".equals(args[0]) && sender.canUseCommand(2, "mindpalaces.expand")) {
+                return CommandBase.getListOfStringsMatchingLastWord(args, "wall", "room");
             }
-        }
-        // Tab completions für /mindpalaces create
-        else if ("create".equals(args[0]) && sender.canUseCommand(2, "mindpalaces.create")) {
-            List<String> completions = new ArrayList<>();
-
-            switch (args.length) {
-                case 3: case 4: case 5: completions.add("~"); break;
-                case 6: completions.add("" + ConfigHandler.sizeX); break;
-                case 7: completions.add("" + ConfigHandler.sizeY); break;
-                case 8: completions.add("" + ConfigHandler.sizeZ); break;
-            }
-
-            return completions;
         }
         else if (args.length == 3) {
             if ("with".equals(args[1]) || "alone".equals(args[1])) {
@@ -374,8 +312,7 @@ public class CommandMindPalace implements ICommand {
 
     @Override
     public boolean isUsernameIndex(@Nonnull String[] args, int index) {
-        return (index == 2 && args.length > 1 && ("with".equals(args[1]) || "alone".equals(args[1]))) ||
-               (index == 1 && args.length > 0 && "create".equals(args[0]));
+        return index == 2 && args.length > 1 && ("with".equals(args[1]) || "alone".equals(args[1]));
     }
 
     @Override

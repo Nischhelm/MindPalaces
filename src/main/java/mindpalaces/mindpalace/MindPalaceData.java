@@ -8,24 +8,27 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.potion.PotionEffect;
-import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.storage.WorldSavedData;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 
 import javax.annotation.Nonnull;
-import java.util.Collection;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 public class MindPalaceData extends WorldSavedData {
     private static final String KEY = "mindpalaces";
+    private static final int DATA_VERSION = 1;
+    private static final int GAP_BETWEEN_MPS = 4;
     private static MindPalaceData clientCache = null;
 
     private final Map<UUID, MindPalace> mindPalaces = new HashMap<>();
     private final Map<UUID, UUID> dreamingAt = new HashMap<>(); // guest UUID -> host UUID
     private final Map<UUID, UUID> pendingInvitations = new HashMap<>(); // guest UUID -> host UUID
+    private MindPalaceLayout sharedLayout = null;
     public static boolean isLoading = false;
 
     public MindPalaceData(String dataName) {
@@ -50,29 +53,51 @@ public class MindPalaceData extends WorldSavedData {
         return instance;
     }
 
-    public void setMindPalace(EntityPlayer player, MindPalace mindPalace){
-        mindPalaces.put(player.getUniqueID(), mindPalace);
-        this.markDirty();
+    /** Creates a layout in the current placement mode behind all existing ones */
+    public MindPalaceLayout createLayout(){
+        int maxZ = Integer.MIN_VALUE;
+        for(MindPalaceLayout layout : getAllLayouts())
+            maxZ = Math.max(maxZ, layout.getClaim().maxZ);
+        int startZ = maxZ == Integer.MIN_VALUE ? 0 : maxZ + 1 + GAP_BETWEEN_MPS;
+        return MindPalaceLayout.create(ConfigHandler.placementMode, startZ);
     }
 
-    public MindPalace createMindPalace(){
-        return createMindPalace(ConfigHandler.sizeX, ConfigHandler.sizeY, ConfigHandler.sizeZ);
+    public MindPalaceLayout getSharedLayout(){
+        if(sharedLayout == null) {
+            sharedLayout = createLayout();
+            this.markDirty();
+        }
+        return sharedLayout;
     }
 
-    public MindPalace createMindPalace(int sizeX, int sizeY, int sizeZ){
-        int xPos = (sizeX + 1) * (sizeX + 1);
-        int zPos = (sizeZ + 6) * (ConfigHandler.mpIsShared ? 1 : mindPalaces.size());
-        return new MindPalace(new BlockPos(xPos, 1, zPos), sizeX, sizeY, sizeZ);
+    public List<MindPalaceLayout> getAllLayouts(){
+        List<MindPalaceLayout> layouts = new ArrayList<>();
+        for(MindPalace mp : mindPalaces.values())
+            if(mp.getPersonalLayout() != null) layouts.add(mp.getPersonalLayout());
+        if(sharedLayout != null) layouts.add(sharedLayout);
+        return layouts;
     }
 
-    public MindPalace createMindPalace(int sizeX, int sizeY, int sizeZ, BlockPos mpPos){
-        return new MindPalace(mpPos, sizeX, sizeY, sizeZ);
+    /** Shared mind palaces used to be one per player, all at the same position. The most common one becomes the shared layout. */
+    private void migrateLegacySharedLayout(){
+        Map<Box, List<MindPalace>> byRoom = new HashMap<>();
+        for(MindPalace mp : mindPalaces.values())
+            if(mp.getPersonalLayout() != null)
+                byRoom.computeIfAbsent(mp.getPersonalLayout().getMainRoom(), k -> new ArrayList<>()).add(mp);
+
+        List<MindPalace> mostCommon = null;
+        for(List<MindPalace> mps : byRoom.values())
+            if(mostCommon == null || mps.size() > mostCommon.size()) mostCommon = mps;
+        if(mostCommon == null) return;
+
+        sharedLayout = mostCommon.get(0).getPersonalLayout();
+        mostCommon.forEach(MindPalace::removePersonalLayout);
     }
 
     @Override
     public void readFromNBT(NBTTagCompound nbt) {
         isLoading = true;
-        if(!nbt.hasKey(DataKeys.LIST)) return;
+        boolean legacy = !nbt.hasKey(DataKeys.VERSION);
 
         // Load mind palaces (critical - fail hard if this breaks)
         try {
@@ -81,11 +106,19 @@ public class MindPalaceData extends WorldSavedData {
                 NBTTagCompound tags = list.getCompoundTagAt(i);
                 mindPalaces.put(
                         UUID.fromString(tags.getString(DataKeys.UUID)),
-                        MindPalace.createFromNBT(tags.getCompoundTag(DataKeys.MP))
+                        MindPalace.createFromNBT(tags.getCompoundTag(DataKeys.MP), legacy)
                 );
             }
+            if(nbt.hasKey(DataKeys.SHARED_LAYOUT))
+                sharedLayout = MindPalaceLayout.readFromNBT(nbt.getCompoundTag(DataKeys.SHARED_LAYOUT));
         } catch (Exception e){
             Tags.LOGGER.error("CRITICAL: Failed to read Mind Palace data! Some mind palaces might be lost.", e);
+        }
+
+        if(legacy && !mindPalaces.isEmpty()) {
+            Tags.LOGGER.info("Converting {} Mind Palaces from before data versioning", mindPalaces.size());
+            if(ConfigHandler.mpIsShared) migrateLegacySharedLayout();
+            this.markDirty();
         }
 
         // Load dreamingAt connections
@@ -126,6 +159,8 @@ public class MindPalaceData extends WorldSavedData {
     @Override
     @Nonnull
     public NBTTagCompound writeToNBT(NBTTagCompound compound) {
+        compound.setInteger(DataKeys.VERSION, DATA_VERSION);
+
         NBTTagList list = new NBTTagList();
         for (Map.Entry<UUID, MindPalace> entry : mindPalaces.entrySet()) {
             NBTTagCompound tags = new NBTTagCompound();
@@ -134,6 +169,8 @@ public class MindPalaceData extends WorldSavedData {
             list.appendTag(tags);
         }
         compound.setTag(DataKeys.LIST, list);
+        if(sharedLayout != null)
+            compound.setTag(DataKeys.SHARED_LAYOUT, sharedLayout.writeToNBT());
 
         NBTTagList list2 = new NBTTagList();
         for (Map.Entry<UUID, UUID> entry : dreamingAt.entrySet()) {
@@ -165,20 +202,22 @@ public class MindPalaceData extends WorldSavedData {
 
         MindPalace mp = mindPalaces.get(player.getUniqueID());
         if(mp == null) {
-            mp = this.createMindPalace();
+            mp = new MindPalace(null);
             Tags.LOGGER.info("Creating Mind Palace #{} for {} with uuid {}", mindPalaces.size(), player.getName(), player.getUniqueID().toString());
-            this.setMindPalace(player, mp);
+            mindPalaces.put(player.getUniqueID(), mp);
+            this.markDirty();
         }
 
         return mp;
     }
 
-    public void clear() {
-        mindPalaces.clear();
+    /** Only hosts can expand their mind palace, guests can't. If mind palaces are shared, everyone can. */
+    public boolean canExpand(EntityPlayer player){
+        return getForPlayer(player, false).getLayout() == getForPlayer(player, true).getLayout();
     }
 
-    public Collection<MindPalace> getAll(){
-        return mindPalaces.values();
+    public void clear() {
+        mindPalaces.clear();
     }
 
     public Map<UUID, UUID> getDreamingAt() {
@@ -193,7 +232,7 @@ public class MindPalaceData extends WorldSavedData {
         if(player.world.isRemote) return null;
 
         MindPalace mp = getForPlayer(player, true);
-        mp.generateMindPalace();
+        getForPlayer(player, false).generateMindPalace();
         mp.setOriginalPosition(originalDimension, player.getPosition());
         mp.resetTick(player.world.getWorldTime());
 

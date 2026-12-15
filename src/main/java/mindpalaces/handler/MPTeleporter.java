@@ -47,7 +47,7 @@ public class MPTeleporter implements ITeleporter {
             mindPalace.setHasTimeLimit(true);
             if(mindPalace.hasTimeLimit())
                 player.addPotionEffect(new PotionEffect(PotionSleepParalysis.INSTANCE, ConfigHandler.maxStayTicks));
-            Vec3d mpPos = mindPalace.getSpawnPos();
+            Vec3d mpPos = mindPalace.getSpawnPos(MindPalaceData.get().getForPlayer(player, false).getLayout());
             player.setLocationAndAngles(mpPos.x, mpPos.y, mpPos.z, yaw, player.rotationPitch);
         } else {
             //FROM MP
@@ -153,7 +153,7 @@ public class MPTeleporter implements ITeleporter {
             //Relocate if outside of MP
             if(!currentMp.positionIsInMindPalace(player.getPosition())) {
                 if(ConfigHandler.noMountAllowed && player.isRiding()) player.dismountRidingEntity();
-                Vec3d spawn = currentMp.getSpawnPos();
+                Vec3d spawn = ownMp.getSpawnPos(currentMp.getLayout());
                 player.setPositionAndUpdate(spawn.x, spawn.y, spawn.z);
                 player.fallDistance = 0;
             }
@@ -162,6 +162,8 @@ public class MPTeleporter implements ITeleporter {
                 ownMp.resetTick(player.world.getWorldTime());
                 teleportToDimension(player, ownMp.getOriginalDimension());
             }
+            else if(player.onGround && !player.isRiding() && !player.isPlayerSleeping())
+                ownMp.setLastPos(player.getPositionVector());
         }
     }
 }

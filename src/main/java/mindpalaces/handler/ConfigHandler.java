@@ -5,6 +5,7 @@ import fermiumbooter.annotations.MixinConfig;
 import mindpalaces.Tags;
 import mindpalaces.mindpalace.MindPalace;
 import mindpalaces.mindpalace.MindPalaceEventHandler;
+import mindpalaces.mindpalace.MindPalaceLayout;
 import net.minecraftforge.common.config.Config;
 import net.minecraftforge.common.config.ConfigManager;
 import net.minecraftforge.fml.client.event.ConfigChangedEvent;
@@ -20,7 +21,7 @@ public class ConfigHandler {
         FermiumRegistryAPI.enqueueMixin("mixins.mindpalaces.vanilla.json");
     }
 
-    @Config.Comment("Each mind palace will be a cube of [sizeX x sizeY x sizeZ] air blocks surrounded by bedrock")
+    @Config.Comment("Each new mind palace starts as a cube of [sizeX x sizeY x sizeZ] air blocks surrounded by bedrock. New rooms also have this size.")
     @Config.Name("Size X")
     @Config.RangeInt(min = 1)
     public static int sizeX = 5;
@@ -32,6 +33,64 @@ public class ConfigHandler {
     @Config.Name("Size Z")
     @Config.RangeInt(min = 1)
     public static int sizeZ = 5;
+
+    @Config.Comment({
+            "How new mind palaces are placed. Existing mind palaces keep the mode they were created with.",
+            "NEIGHBOUR: Mind palaces are lined up next to each other and can only grow up, down and sideways (away from their neighbours).",
+            "FREE: Each mind palace gets its own plot and can grow in all directions until the plot border."
+    })
+    @Config.Name("Placement Mode")
+    public static MindPalaceLayout.Mode placementMode = MindPalaceLayout.Mode.NEIGHBOUR;
+
+    @Config.Comment("In FREE placement mode, the plot of each new mind palace is this many blocks wide in X direction. Existing plots keep their size.")
+    @Config.Name("Free Mode Plot Size X")
+    @Config.RangeInt(min = 3)
+    public static int plotSizeX = 64;
+
+    @Config.Comment("In FREE placement mode, the plot of each new mind palace is this many blocks wide in Z direction. Existing plots keep their size.")
+    @Config.Name("Free Mode Plot Size Z")
+    @Config.RangeInt(min = 3)
+    public static int plotSizeZ = 64;
+
+    @Config.Comment("In NEIGHBOUR placement mode, new mind palaces can grow this many blocks beyond their starting room to each side. Set to -1 for no limit.")
+    @Config.Name("Neighbour Mode Max Sideways Growth")
+    @Config.RangeInt(min = -1)
+    public static int neighbourMaxGrowthX = 32;
+
+    @Config.Comment("Max amount of rooms a mind palace can have, including the first one. Set to -1 for no limit.")
+    @Config.Name("Max Rooms")
+    @Config.RangeInt(min = -1)
+    public static int maxRooms = 4;
+
+    @Config.Comment("Walls of a room can be pushed out until the room is this many times as large as the base size on that axis. Set to -1 for no limit.")
+    @Config.Name("Max Room Size Multiplier")
+    @Config.RangeInt(min = -1)
+    public static int maxRoomSizeMultiplier = 3;
+
+    public enum WallPushMode { WHOLE_WALL, SECTION }
+
+    @Config.Comment({
+            "What part of a wall moves out by one block when expanding a room.",
+            "WHOLE_WALL: the whole wall of the room.",
+            "SECTION: walls are split into sections of the base size, only the targeted section moves."
+    })
+    @Config.Name("Wall Push Mode")
+    public static WallPushMode wallPushMode = WallPushMode.WHOLE_WALL;
+
+    @Config.Comment("Width of the tunnels between rooms. Vertical tunnels are this wide in both directions.")
+    @Config.Name("Tunnel Width")
+    @Config.RangeInt(min = 1)
+    public static int tunnelWidth = 1;
+
+    @Config.Comment("Height of horizontal tunnels between rooms.")
+    @Config.Name("Tunnel Height")
+    @Config.RangeInt(min = 1)
+    public static int tunnelHeight = 2;
+
+    @Config.Comment("Length of the tunnels between rooms, including the walls they go through. At 1, two rooms only have a single wall between them. At 0, new rooms are added directly onto the room without any wall in between.")
+    @Config.Name("Tunnel Length")
+    @Config.RangeInt(min = 0)
+    public static int tunnelLength = 3;
 
     @Config.Comment({
             "MP walls started as cubes without the outer edges.",
@@ -175,7 +234,7 @@ public class ConfigHandler {
         public static void onConfigChanged(ConfigChangedEvent.OnConfigChangedEvent event) {
             if(event.getModID().equals(Tags.MODID)) {
                 ConfigManager.sync(Tags.MODID, Config.Type.INSTANCE);
-                MindPalace.wallBlock = null;
+                MindPalace.resetWallBlock();
                 MPTeleporter.TeleportHandler.travelItem = null;
                 MindPalaceEventHandler.blockedItems = null;
                 MindPalaceEventHandler.blockedBlocks = null;

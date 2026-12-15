@@ -1,20 +1,23 @@
 package mindpalaces.util;
 
-import mindpalaces.mindpalace.MindPalace;
+import mindpalaces.mindpalace.Box;
+import mindpalaces.mindpalace.MindPalaceLayout;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 public class SpawnFinder {
 
-    public static BlockPos findMPSpawn(World world, BlockPos mindPalacePos, MindPalace mp) {
+    public static BlockPos findMPSpawn(World world, Box room, MindPalaceLayout mp) {
+        int sizeX = room.size(EnumFacing.Axis.X), sizeY = room.size(EnumFacing.Axis.Y), sizeZ = room.size(EnumFacing.Axis.Z);
         // First check center position
-        int centerX = mp.getSizeX() >> 1; //divide by 2, intended truncation for odd numbers. returns ++ corner of center 2x2 if size is even
-        int centerZ = mp.getSizeZ() >> 1;
-        BlockPos centerPos = mindPalacePos.add(centerX, 0, centerZ);
+        int centerX = sizeX >> 1; //divide by 2, intended truncation for odd numbers. returns ++ corner of center 2x2 if size is even
+        int centerZ = sizeZ >> 1;
+        BlockPos centerPos = room.getMin().add(centerX, 0, centerZ);
 
-        for(int dy = 0; dy <= mp.getSizeY() - 2; dy ++) { //check for all valid heights (player is 2 blocks high)
-            for (int currSize = 1; currSize <= Math.max(mp.getSizeX(), mp.getSizeZ()); currSize++) { //go through the possible sizes in shells of L shape
+        for(int dy = 0; dy <= sizeY - 2; dy ++) { //check for all valid heights (player is 2 blocks high)
+            for (int currSize = 1; currSize <= Math.max(sizeX, sizeZ); currSize++) { //go through the possible sizes in shells of L shape
                 int sign = (currSize % 2 == 0) ? -1 : 1; //even: -1, odd: +1
 
                 // create corner first but don't check it yet
