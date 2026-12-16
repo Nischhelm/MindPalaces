@@ -17,7 +17,9 @@ import net.minecraft.world.storage.WorldSavedData;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -214,6 +216,15 @@ public class MindPalaceData extends WorldSavedData {
         }
 
         return mp;
+    }
+
+    @Nullable
+    public MindPalace getByUUID(UUID uuid){
+        return mindPalaces.get(uuid);
+    }
+
+    public Collection<MindPalace> getAllMindPalaces(){
+        return mindPalaces.values();
     }
 
     /** Only hosts can expand their mind palace, guests can't. If mind palaces are shared, everyone can. */

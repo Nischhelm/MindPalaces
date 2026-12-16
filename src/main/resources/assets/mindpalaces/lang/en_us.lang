@@ -22,6 +22,11 @@ commands.mindpalaces.sharing.kicked=%s has removed you from their Mind Palace
 commands.mindpalaces.sharing.kicked.specific=Removed %s from your Mind Palace
 commands.mindpalaces.sharing.notguest=%s is not currently in your Mind Palace
 
+commands.mindpalaces.unlock.invalidusage=Invalid usage. Use: /mindpalaces unlock [player|all]
+commands.mindpalaces.unlock.success=%s can enter their Mind Palace again right away
+commands.mindpalaces.unlock.all=All players can enter their Mind Palace again right away
+commands.mindpalaces.unlock.nomp=%s doesn't have a Mind Palace yet
+
 commands.mindpalaces.expand.invalidusage=Invalid usage. Look at a wall of your Mind Palace and use: /mindpalaces expand <wall|room>
 
 mindpalaces.expand.success=The Mind Palace expanded

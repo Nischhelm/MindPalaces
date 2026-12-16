@@ -156,6 +156,12 @@ public class MindPalace {
         return ConfigHandler.travel.travelDelay < 0 || currentWorldTick > this.lastTravelWorldTick + ConfigHandler.travel.travelDelay;
     }
 
+	/** Lets the player enter again right away, even if the world time went back */
+	public void unlockTravel() {
+		this.lastTravelWorldTick = Long.MIN_VALUE / 2;
+		MindPalaceData.get().markDirty();
+	}
+
 	public void resetTick(long worldTime) {
 		this.tick = 0;
 		this.lastTravelWorldTick = worldTime;

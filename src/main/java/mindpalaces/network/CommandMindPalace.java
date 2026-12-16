@@ -2,6 +2,7 @@ package mindpalaces.network;
 
 import com.mojang.authlib.GameProfile;
 import mindpalaces.handler.ConfigHandler;
+import mindpalaces.mindpalace.MindPalace;
 import mindpalaces.mindpalace.MindPalaceData;
 import mindpalaces.mindpalace.MindPalaceLayout;
 import mindpalaces.mindpalace.MindPalaceSharingManager;
@@ -30,7 +31,7 @@ public class CommandMindPalace implements ICommand {
     @Nonnull
     public String getUsage(@Nonnull ICommandSender sender) {
         if (sender.canUseCommand(2, "mindpalaces.expand")) {
-            return "/mindpalaces <dream|expand> ...";
+            return "/mindpalaces <dream|expand|unlock> ...";
         }
         return "/mindpalaces dream <with|alone|allow|reject> [player]";
     }
@@ -46,6 +47,11 @@ public class CommandMindPalace implements ICommand {
         if (args.length == 0) throw new CommandException("commands.mindpalaces.invalidusage");
 
         String mainCommand = args[0];
+
+        if ("unlock".equals(mainCommand)) {
+            handleUnlock(server, sender, args);
+            return;
+        }
 
         if (!(sender instanceof EntityPlayer)) return;
         EntityPlayer player = (EntityPlayer) sender;
@@ -211,6 +217,35 @@ public class CommandMindPalace implements ICommand {
         player.sendMessage(new TextComponentTranslation(result.getTranslationKey()));
     }
 
+    private void handleUnlock(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+        if (!sender.canUseCommand(2, "mindpalaces.unlock")) throw new CommandException("commands.generic.permission");
+        if (args.length > 2) throw new CommandException("commands.mindpalaces.unlock.invalidusage");
+        MindPalaceData data = MindPalaceData.get();
+
+        if (args.length == 2 && "all".equals(args[1])) {
+            data.getAllMindPalaces().forEach(MindPalace::unlockTravel);
+            sender.sendMessage(new TextComponentTranslation("commands.mindpalaces.unlock.all"));
+            return;
+        }
+
+        UUID targetUUID;
+        String targetName;
+        if (args.length == 2) {
+            targetName = args[1];
+            targetUUID = getPlayerUUIDByName(server, targetName);
+            if (targetUUID == null) throw new CommandException("commands.generic.player.notFound", targetName);
+        } else {
+            if (!(sender instanceof EntityPlayer)) throw new CommandException("commands.mindpalaces.unlock.invalidusage");
+            targetName = sender.getName();
+            targetUUID = ((EntityPlayer) sender).getUniqueID();
+        }
+
+        MindPalace mp = data.getByUUID(targetUUID);
+        if (mp == null) throw new CommandException("commands.mindpalaces.unlock.nomp", targetName);
+        mp.unlockTravel();
+        sender.sendMessage(new TextComponentTranslation("commands.mindpalaces.unlock.success", targetName));
+    }
+
     private UUID parseAndVerifyInvitation(EntityPlayer player, String uuidArg) throws CommandException {
         UUID hostUUID;
         try {
@@ -268,7 +303,7 @@ public class CommandMindPalace implements ICommand {
 
     @Override
     public boolean checkPermission(@Nonnull MinecraftServer server, @Nonnull ICommandSender sender) {
-        return sender instanceof EntityPlayer; // Level 0 - all players
+        return sender instanceof EntityPlayer || sender.canUseCommand(2, "mindpalaces.unlock"); // Level 0 - all players, console for unlock
     }
 
     @Override
@@ -276,7 +311,7 @@ public class CommandMindPalace implements ICommand {
     public List<String> getTabCompletions(@Nonnull MinecraftServer server, @Nonnull ICommandSender sender, String[] args, @Nullable BlockPos targetPos) {
         if (args.length == 1) {
             if (sender.canUseCommand(2, "mindpalaces.expand")) {
-                return CommandBase.getListOfStringsMatchingLastWord(args, "dream", "expand");
+                return CommandBase.getListOfStringsMatchingLastWord(args, "dream", "expand", "unlock");
             }
             return CommandBase.getListOfStringsMatchingLastWord(args, "dream");
         } else if (args.length == 2) {
@@ -284,6 +319,10 @@ public class CommandMindPalace implements ICommand {
                 return CommandBase.getListOfStringsMatchingLastWord(args, "with", "allow", "reject", "alone");
             } else if ("expand".equals(args[0]) && sender.canUseCommand(2, "mindpalaces.expand")) {
                 return CommandBase.getListOfStringsMatchingLastWord(args, "wall", "room");
+            } else if ("unlock".equals(args[0]) && sender.canUseCommand(2, "mindpalaces.unlock")) {
+                List<String> options = new ArrayList<>(Arrays.asList(server.getOnlinePlayerNames()));
+                options.add("all");
+                return CommandBase.getListOfStringsMatchingLastWord(args, options);
             }
         }
         else if (args.length == 3) {
