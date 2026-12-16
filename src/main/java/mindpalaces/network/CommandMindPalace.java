@@ -70,7 +70,7 @@ public class CommandMindPalace implements ICommand {
     }
 
     private void handleDreamWith(MinecraftServer server, EntityPlayer player, String[] args) throws CommandException {
-        if (!ConfigHandler.allowSharing) throw new CommandException("commands.mindpalaces.sharing.disabled");
+        if (!ConfigHandler.sharing.allowSharing) throw new CommandException("commands.mindpalaces.sharing.disabled");
         if (args.length < 3) throw new CommandException("commands.mindpalaces.invalidusage");
 
         // Handle inviting a player
@@ -99,7 +99,7 @@ public class CommandMindPalace implements ICommand {
     }
 
     private void handleAllow(MinecraftServer server, EntityPlayer player, String[] args) throws CommandException {
-        if (!ConfigHandler.allowSharing) throw new CommandException("commands.mindpalaces.sharing.disabled");
+        if (!ConfigHandler.sharing.allowSharing) throw new CommandException("commands.mindpalaces.sharing.disabled");
         if (args.length < 3) throw new CommandException("commands.mindpalaces.invalidusage");
 
         UUID hostUUID = parseAndVerifyInvitation(player, args[2]);
@@ -120,7 +120,7 @@ public class CommandMindPalace implements ICommand {
     }
 
     private void handleReject(MinecraftServer server, EntityPlayer player, String[] args) throws CommandException {
-        if (!ConfigHandler.allowSharing) throw new CommandException("commands.mindpalaces.sharing.disabled");
+        if (!ConfigHandler.sharing.allowSharing) throw new CommandException("commands.mindpalaces.sharing.disabled");
         if (args.length < 3) throw new CommandException("commands.mindpalaces.invalidusage");
 
         UUID hostUUID = parseAndVerifyInvitation(player, args[2]);
@@ -141,7 +141,7 @@ public class CommandMindPalace implements ICommand {
     }
 
     private void handleDreamAlone(MinecraftServer server, EntityPlayer player, String[] args) throws CommandException {
-        if (!ConfigHandler.allowSharing) throw new CommandException("commands.mindpalaces.sharing.disabled");
+        if (!ConfigHandler.sharing.allowSharing) throw new CommandException("commands.mindpalaces.sharing.disabled");
 
         MindPalaceData data = MindPalaceData.get();
         UUID playerUUID = player.getUniqueID();

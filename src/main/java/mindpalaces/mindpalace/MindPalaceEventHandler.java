@@ -35,7 +35,7 @@ import java.util.UUID;
 public class MindPalaceEventHandler {
     @SubscribeEvent
     public static void noMobs(EntityJoinWorldEvent event){
-        if(!ConfigHandler.noMobsAllowed) return;
+        if(!ConfigHandler.restrictions.noMobsAllowed) return;
         if(event.getWorld().provider.getDimension() != MindPalaces.DIMENSION_ID) return;
         if(!(event.getEntity() instanceof EntityLivingBase)) return;
         if(event.getEntity() instanceof EntityPlayer) return;
@@ -48,7 +48,7 @@ public class MindPalaceEventHandler {
 
     private static List<ItemStack> parseBlockedItems(){
         List<ItemStack> list = new ArrayList<>();
-        for(String entry : ConfigHandler.blockedItems){
+        for(String entry : ConfigHandler.restrictions.blockedItems){
             String[] parts = entry.split(":");
             Item item = Item.getByNameOrId(parts[0] + (parts.length >= 2 ? ":" + parts[1] : ""));
             if(item == null){
@@ -72,7 +72,7 @@ public class MindPalaceEventHandler {
     @SuppressWarnings("deprecation")
     private static Set<IBlockState> parseBlockedBlocks(){
         Set<IBlockState> set = new HashSet<>();
-        for(String entry : ConfigHandler.blockedBlocks){
+        for(String entry : ConfigHandler.restrictions.blockedBlocks){
             String[] parts = entry.split(":");
             Block block = Block.getBlockFromName(parts[0] + (parts.length >= 2 ? ":" + parts[1] : ""));
             if(block == null){
@@ -129,7 +129,7 @@ public class MindPalaceEventHandler {
 
     @SubscribeEvent
     public static void noExplosions(ExplosionEvent.Start event){
-        if(!ConfigHandler.noExplosionsAllowed) return;
+        if(!ConfigHandler.restrictions.noExplosionsAllowed) return;
         if(event.getWorld().provider.getDimension() == MindPalaces.DIMENSION_ID)
             event.setCanceled(true);
     }
@@ -168,7 +168,7 @@ public class MindPalaceEventHandler {
         if(event.phase != TickEvent.Phase.END) return;
         if(world.provider.getDimension() != MindPalaces.DIMENSION_ID) return;
         if(world.isRemote) return;
-        if(world.getTotalWorldTime() % ConfigHandler.repairSpeed != 0) return;
+        if(world.getTotalWorldTime() % ConfigHandler.layout.repairSpeed != 0) return;
 
         world.playerEntities.forEach(player -> MindPalaceData.get().getForPlayer(player, false).generateMindPalace());
     }
@@ -176,7 +176,7 @@ public class MindPalaceEventHandler {
     @SubscribeEvent
     public static void tickMindPalace(TickEvent.PlayerTickEvent event){
         if(event.phase != TickEvent.Phase.END) return;
-        if(ConfigHandler.maxStayTicks < 0) return;
+        if(ConfigHandler.travel.maxStayTicks < 0) return;
         EntityPlayer player = event.player;
         World world = player.world;
 
@@ -191,7 +191,7 @@ public class MindPalaceEventHandler {
 
     @SubscribeEvent
     public static void mpInvitation_onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (!ConfigHandler.allowSharing) return;
+        if (!ConfigHandler.sharing.allowSharing) return;
 
         EntityPlayer player = event.player;
         if (player.world.isRemote) return;

@@ -38,7 +38,7 @@ public class TeleportUtil {
                 MindPalace mp = MindPalaceData.get().getForPlayer(player, true);
                 mp.setHasTimeLimit(hasTimeLimit);
                 if(mp.hasTimeLimit())
-                    player.addPotionEffect(new PotionEffect(PotionSleepParalysis.INSTANCE, ConfigHandler.maxStayTicks));
+                    player.addPotionEffect(new PotionEffect(PotionSleepParalysis.INSTANCE, ConfigHandler.travel.maxStayTicks));
             });
         }
     }

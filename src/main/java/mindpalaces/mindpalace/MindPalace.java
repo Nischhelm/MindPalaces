@@ -104,7 +104,7 @@ public class MindPalace {
 	/** The layout this player uses as host, which is the shared one if mind palaces are shared */
 	public MindPalaceLayout getLayout() {
 		MindPalaceData data = MindPalaceData.get();
-		if(ConfigHandler.mpIsShared) return data.getSharedLayout();
+		if(ConfigHandler.sharing.mpIsShared) return data.getSharedLayout();
 		if(this.layout == null) {
 			this.layout = data.createLayout();
 			data.markDirty();
@@ -149,11 +149,11 @@ public class MindPalace {
 	}
 
 	public boolean isReadyToKick(){
-        return this.hasTimeLimit && ConfigHandler.maxStayTicks >= 0 && this.tick > ConfigHandler.maxStayTicks;
+        return this.hasTimeLimit && ConfigHandler.travel.maxStayTicks >= 0 && this.tick > ConfigHandler.travel.maxStayTicks;
     }
 
 	public boolean isReadyToEnter(long currentWorldTick){
-        return ConfigHandler.travelDelay < 0 || currentWorldTick > this.lastTravelWorldTick + ConfigHandler.travelDelay;
+        return ConfigHandler.travel.travelDelay < 0 || currentWorldTick > this.lastTravelWorldTick + ConfigHandler.travel.travelDelay;
     }
 
 	public void resetTick(long worldTime) {
@@ -163,7 +163,7 @@ public class MindPalace {
 
 	public static IBlockState getWallBlock() {
 		if(wallBlock == null){
-			String[] parts = ConfigHandler.wallBlock.split(":");
+			String[] parts = ConfigHandler.layout.wallBlock.split(":");
 			Block block;
 			int meta = 0;
 
@@ -177,7 +177,7 @@ public class MindPalace {
 					}
 				}
 			} else {
-				block = Block.getBlockFromName(ConfigHandler.wallBlock);
+				block = Block.getBlockFromName(ConfigHandler.layout.wallBlock);
 			}
 
 			if(block == null) block = Blocks.BEDROCK;

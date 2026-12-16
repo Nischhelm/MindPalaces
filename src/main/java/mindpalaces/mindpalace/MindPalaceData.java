@@ -64,7 +64,7 @@ public class MindPalaceData extends WorldSavedData {
         for(MindPalaceLayout layout : getAllLayouts())
             maxZ = Math.max(maxZ, layout.getClaim().maxZ);
         int startZ = maxZ == Integer.MIN_VALUE ? 0 : maxZ + 1 + GAP_BETWEEN_MPS;
-        return MindPalaceLayout.create(ConfigHandler.placementMode, startZ);
+        return MindPalaceLayout.create(ConfigHandler.layout.placement.placementMode, startZ);
     }
 
     public MindPalaceLayout getSharedLayout(){
@@ -122,7 +122,7 @@ public class MindPalaceData extends WorldSavedData {
 
         if(legacy && !mindPalaces.isEmpty()) {
             Tags.LOGGER.info("Converting {} Mind Palaces from before data versioning", mindPalaces.size());
-            if(ConfigHandler.mpIsShared) migrateLegacySharedLayout();
+            if(ConfigHandler.sharing.mpIsShared) migrateLegacySharedLayout();
             this.markDirty();
         }
 

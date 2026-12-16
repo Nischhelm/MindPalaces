@@ -64,12 +64,12 @@ public class MindPalaceLayout {
 
 	/** Creates a new layout of the given mode whose claim starts at the given z */
 	public static MindPalaceLayout create(Mode mode, int startZ) {
-		int sizeX = ConfigHandler.sizeX, sizeY = ConfigHandler.sizeY, sizeZ = ConfigHandler.sizeZ;
+		int sizeX = ConfigHandler.layout.sizeX, sizeY = ConfigHandler.layout.sizeY, sizeZ = ConfigHandler.layout.sizeZ;
 		int minY = (256 - sizeY) / 2;
 
 		if (mode == Mode.FREE) {
-			int plotX = Math.max(ConfigHandler.plotSizeX, sizeX + 2);
-			int plotZ = Math.max(ConfigHandler.plotSizeZ, sizeZ + 2);
+			int plotX = Math.max(ConfigHandler.layout.placement.plotSizeX, sizeX + 2);
+			int plotZ = Math.max(ConfigHandler.layout.placement.plotSizeZ, sizeZ + 2);
 			Box plot = new Box(-plotX / 2, 0, startZ, -plotX / 2 + plotX - 1, 255, startZ + plotZ - 1);
 			Box room = Box.ofSize(plot.minX + (plotX - sizeX) / 2, minY, plot.minZ + (plotZ - sizeZ) / 2, sizeX, sizeY, sizeZ);
 			return new MindPalaceLayout(mode, sizeX, sizeY, sizeZ, plot).withFirstRoom(room);
@@ -89,7 +89,7 @@ public class MindPalaceLayout {
 
 	/** Neighbours are along z, so neighbour mode mind palaces can only grow along x and y */
 	private static Box neighbourClaim(Box room) {
-		int cap = ConfigHandler.neighbourMaxGrowthX < 0 ? UNLIMITED : ConfigHandler.neighbourMaxGrowthX;
+		int cap = ConfigHandler.layout.placement.neighbourMaxGrowthX < 0 ? UNLIMITED : ConfigHandler.layout.placement.neighbourMaxGrowthX;
 		return new Box(room.minX - 1 - cap, 0, room.minZ - 1, room.maxX + 1 + cap, 255, room.maxZ + 1);
 	}
 
@@ -187,8 +187,8 @@ public class MindPalaceLayout {
 	}
 
 	private Set<BlockPos> getWalls() {
-		if (walls != null && wallsFullCubes == ConfigHandler.fullCubes) return walls;
-		wallsFullCubes = ConfigHandler.fullCubes;
+		if (walls != null && wallsFullCubes == ConfigHandler.layout.fullCubes) return walls;
+		wallsFullCubes = ConfigHandler.layout.fullCubes;
 
 		List<Box> interiors = getInteriors();
 		Set<BlockPos> result = new HashSet<>();
@@ -306,12 +306,12 @@ public class MindPalaceLayout {
 	public ExpandResult pushWall(BlockPos wallPos, EnumFacing hitSide) {
 		Target target = findTarget(wallPos, hitSide);
 		if (target == null) return ExpandResult.NOT_A_WALL;
-		if (ConfigHandler.maxWallPushes >= 0 && wallPushes >= ConfigHandler.maxWallPushes) return ExpandResult.TOO_MANY_WALL_PUSHES;
+		if (ConfigHandler.layout.expansion.maxWallPushes >= 0 && wallPushes >= ConfigHandler.layout.expansion.maxWallPushes) return ExpandResult.TOO_MANY_WALL_PUSHES;
 		EnumFacing dir = hitSide.getOpposite();
 		Box box = target.box;
 
 		Box cell = box;
-		if (ConfigHandler.wallPushMode == ConfigHandler.WallPushMode.SECTION) {
+		if (ConfigHandler.layout.expansion.wallPushMode == ConfigHandler.WallPushMode.SECTION) {
 			Box main = target.room.get(0);
 			BlockPos inner = wallPos.offset(hitSide);
 			for (EnumFacing.Axis axis : perpendicularAxes(dir.getAxis())) {
@@ -325,11 +325,11 @@ public class MindPalaceLayout {
 		int layer = box.face(dir) + dir.getAxisDirection().getOffset();
 		Box newBox = growBox ? box.extend(dir, 1) : cell.withRange(dir.getAxis(), layer, layer);
 
-		if (ConfigHandler.maxRoomSizeMultiplier >= 0) {
+		if (ConfigHandler.layout.expansion.maxRoomSizeMultiplier >= 0) {
 			Box bounds = newBox;
 			for (Box roomBox : target.room) bounds = bounds.union(roomBox);
 			EnumFacing.Axis axis = dir.getAxis();
-			if (bounds.size(axis) > ConfigHandler.maxRoomSizeMultiplier * baseSize(axis)) return ExpandResult.ROOM_TOO_LARGE;
+			if (bounds.size(axis) > ConfigHandler.layout.expansion.maxRoomSizeMultiplier * baseSize(axis)) return ExpandResult.ROOM_TOO_LARGE;
 		}
 
 		ExpandResult result = checkSpace(newBox);
@@ -347,7 +347,7 @@ public class MindPalaceLayout {
 	public ExpandResult addRoom(BlockPos wallPos, EnumFacing hitSide) {
 		Target target = findTarget(wallPos, hitSide);
 		if (target == null) return ExpandResult.NOT_A_WALL;
-		if (ConfigHandler.maxRooms >= 0 && rooms.size() >= ConfigHandler.maxRooms) return ExpandResult.TOO_MANY_ROOMS;
+		if (ConfigHandler.layout.expansion.maxRooms >= 0 && rooms.size() >= ConfigHandler.layout.expansion.maxRooms) return ExpandResult.TOO_MANY_ROOMS;
 
 		EnumFacing dir = hitSide.getOpposite();
 		EnumFacing.Axis mainAxis = dir.getAxis();
@@ -356,12 +356,12 @@ public class MindPalaceLayout {
 
 		Box tunnel = box;
 		for (EnumFacing.Axis axis : perpendicularAxes(mainAxis)) {
-			int wanted = axis == EnumFacing.Axis.Y ? ConfigHandler.tunnelHeight : ConfigHandler.tunnelWidth; //vertical tunnels have width x width
+			int wanted = axis == EnumFacing.Axis.Y ? ConfigHandler.layout.expansion.tunnelHeight : ConfigHandler.layout.expansion.tunnelWidth; //vertical tunnels have width x width
 			int size = Math.min(wanted, Math.min(box.size(axis), baseSize(axis)));
 			int start = box.min(axis) + (box.size(axis) - size) / 2;
 			tunnel = tunnel.withRange(axis, start, start + size - 1);
 		}
-		int length = ConfigHandler.tunnelLength;
+		int length = ConfigHandler.layout.expansion.tunnelLength;
 		int tunnelStart = box.face(dir) + offset;
 		int roomStart = tunnelStart + offset * length;
 

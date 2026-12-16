@@ -46,7 +46,7 @@ public class MPTeleporter implements ITeleporter {
             MindPalace mindPalace = MindPalaceData.get().prepareToTravel(player, this.currentDim);
             mindPalace.setHasTimeLimit(true);
             if(mindPalace.hasTimeLimit())
-                player.addPotionEffect(new PotionEffect(PotionSleepParalysis.INSTANCE, ConfigHandler.maxStayTicks));
+                player.addPotionEffect(new PotionEffect(PotionSleepParalysis.INSTANCE, ConfigHandler.travel.maxStayTicks));
             Vec3d mpPos = mindPalace.getSpawnPos(MindPalaceData.get().getForPlayer(player, false).getLayout());
             player.setLocationAndAngles(mpPos.x, mpPos.y, mpPos.z, yaw, player.rotationPitch);
         } else {
@@ -71,11 +71,11 @@ public class MPTeleporter implements ITeleporter {
             //Only allow each x ticks
             if(!mp.isReadyToEnter(world.getWorldTime())) return false;
             //Blacklisted Dimensions
-            if(Arrays.stream(ConfigHandler.blacklistedDimensions).anyMatch(dimId -> dimId == player.dimension)) return false;
+            if(Arrays.stream(ConfigHandler.travel.blacklistedDimensions).anyMatch(dimId -> dimId == player.dimension)) return false;
 
             //Has Item in hand
             if(travelItem == null){
-                travelItem = Item.getByNameOrId(ConfigHandler.heldItem);
+                travelItem = Item.getByNameOrId(ConfigHandler.travel.heldItem);
                 if(travelItem == null) travelItem = Items.CLOCK;
             }
             if(!player.getHeldItemMainhand().getItem().equals(travelItem) && !player.getHeldItemOffhand().getItem().equals(travelItem)) return false;
@@ -85,7 +85,7 @@ public class MPTeleporter implements ITeleporter {
 
         @SubscribeEvent
         public static void showMessageOnBedEnter(PlayerSleepInBedEvent event) {
-            if(ConfigHandler.heldItem.isEmpty()) return;
+            if(ConfigHandler.travel.heldItem.isEmpty()) return;
 
             EntityPlayer player = event.getEntityPlayer();
             if(player.world.isRemote) return; // Server-side only
@@ -106,13 +106,13 @@ public class MPTeleporter implements ITeleporter {
 
         @SubscribeEvent
         public static void teleportOnPlayerSleep(SleepingTimeCheckEvent event) {
-            if(ConfigHandler.heldItem.isEmpty()) return;
+            if(ConfigHandler.travel.heldItem.isEmpty()) return;
 
             //event is serverside only
             EntityPlayer player = event.getEntityPlayer();
             World world = player.getEntityWorld();
 
-            if (((EntityPlayerAccessor) player).getSleepTimer() < ConfigHandler.minSleepTime) return;
+            if (((EntityPlayerAccessor) player).getSleepTimer() < ConfigHandler.travel.minSleepTime) return;
 
             MindPalace mp = MindPalaceData.get().getForPlayer(player, true);
 
@@ -147,18 +147,18 @@ public class MPTeleporter implements ITeleporter {
             MindPalace ownMp = MindPalaceData.get().getForPlayer(player, true);
             MindPalace currentMp = MindPalaceData.get().getForPlayer(player, false);
 
-            if(ownMp.hasTimeLimit() && ConfigHandler.maxStayTicks > 0 && player.world.getTotalWorldTime() % 70 == 7)
-                player.addPotionEffect(new PotionEffect(PotionSleepParalysis.INSTANCE, ConfigHandler.maxStayTicks - ownMp.getTicks(), 0));
+            if(ownMp.hasTimeLimit() && ConfigHandler.travel.maxStayTicks > 0 && player.world.getTotalWorldTime() % 70 == 7)
+                player.addPotionEffect(new PotionEffect(PotionSleepParalysis.INSTANCE, ConfigHandler.travel.maxStayTicks - ownMp.getTicks(), 0));
 
             //Relocate if outside of MP
             if(!currentMp.positionIsInMindPalace(player.getPosition())) {
-                if(ConfigHandler.noMountAllowed && player.isRiding()) player.dismountRidingEntity();
+                if(ConfigHandler.restrictions.noMountAllowed && player.isRiding()) player.dismountRidingEntity();
                 Vec3d spawn = ownMp.getSpawnPos(currentMp.getLayout());
                 player.setPositionAndUpdate(spawn.x, spawn.y, spawn.z);
                 player.fallDistance = 0;
             }
             else if(ownMp.isReadyToKick() && !player.isPlayerSleeping()) { //Kick if time's up and not already in bed
-                if(ConfigHandler.noMountAllowed && player.isRiding()) player.dismountRidingEntity();
+                if(ConfigHandler.restrictions.noMountAllowed && player.isRiding()) player.dismountRidingEntity();
                 ownMp.resetTick(player.world.getWorldTime());
                 teleportToDimension(player, ownMp.getOriginalDimension());
             }

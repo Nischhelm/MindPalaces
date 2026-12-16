@@ -26,9 +26,9 @@ public abstract class WaystoneManagerMixin {
             player.removeActivePotionEffect(PotionSleepParalysis.INSTANCE);
         else if(dimension == MindPalaces.DIMENSION_ID) {
             MindPalace mp = MindPalaceData.get().prepareToTravel(player, oldDim);
-            mp.setHasTimeLimit(!ConfigHandler.waystonesCompatEndless);
+            mp.setHasTimeLimit(!ConfigHandler.compat.waystonesCompatEndless);
             if(mp.hasTimeLimit())
-                player.addPotionEffect(new PotionEffect(PotionSleepParalysis.INSTANCE, ConfigHandler.maxStayTicks));
+                player.addPotionEffect(new PotionEffect(PotionSleepParalysis.INSTANCE, ConfigHandler.travel.maxStayTicks));
         }
     }
 }
