@@ -12,6 +12,7 @@ Everything is configurable, so
 *   What item you need to hold to enter the Mind Palace
 *   How long you are allowed to stay for
 *   What dimensions you cannot travel to your Mind Palace from
+*   How far and in which ways Mind Palaces can be expanded
 *   and a few other less important ones
 
 This mod was mainly done to escape the parasites from Scape and Run: Parasites for a moment to be able to upgrade gear and sort the inventory in safety. But ofc this mod can be used for various things.
@@ -24,3 +25,39 @@ To ensure the privateness of your Mind Palace, i added a few anti-griefing mecha
 *   Players in survival will always teleport back into their own Mind Palace if they find a way to leave it
 *   There is no way of have any living entities inside the whole dimension (config option)
 *   Explosions are disabled in the whole dimension
+
+## Expanding your Mind Palace
+
+Mind Palaces can grow with two upgrade items. Use them on a wall of your own Mind Palace:
+
+*   **Mind Palace Wall Upgrade** (`mindpalaces:wall_upgrade`): pushes the wall out by one block. Depending on the config, the whole wall moves or only the base sized section you used it on.
+*   **Mind Palace Room Upgrade** (`mindpalaces:room_upgrade`): adds a new room behind the wall, connected by a tunnel.
+
+The items have no recipes, modpacks add them as they see fit. The item is only used up if the Mind Palace actually expanded. Guests can't expand the Mind Palace they are visiting.
+
+How far Mind Palaces can grow is limited in the `layout.expansion` and `layout.placement` config categories: max amount of rooms, max amount of wall pushes, max room size and how far Mind Palaces can grow sideways.
+
+## Commands
+
+*   `/mindpalaces dream <with|allow|reject|alone> [player]`: share your Mind Palace with other players
+*   `/mindpalaces expand <wall|room>` (op): expands the Mind Palace at the wall you are looking at, like the upgrade items
+*   `/mindpalaces unlock [player|all]` (op): lets players enter their Mind Palace again right away, for example after the world time was set back with `/time set`
+
+## CraftTweaker
+
+`mods.mindpalaces.TeleportUtil`
+
+*   `teleportPlayer(IPlayer player, bool toMp, @Optional(true) bool hasTimeLimit)`: teleports the player to their Mind Palace or back to where they came from
+
+`mods.mindpalaces.Expansion`
+
+*   `pushWall(IPlayer player)`, `addRoom(IPlayer player)`: expand the Mind Palace the player is in at the wall they are looking at, like the upgrade items. Return `"success"` or why it failed: `"not_in_mp"`, `"not_owner"`, `"not_a_wall"`, `"no_space"`, `"blocked"`, `"too_many_rooms"`, `"too_many_wall_pushes"` or `"room_too_large"`
+*   `getRoomCount(IPlayer player)`: how many rooms the player's own Mind Palace has, including the first one
+*   `getWallPushes(IPlayer player)`, `setWallPushes(IPlayer player, int wallPushes)`: how often the walls of the player's own Mind Palace were pushed out. Lower it to allow more pushes than the config limit
+
+```zenscript
+import mods.mindpalaces.Expansion;
+
+// e.g. in an item right click event
+if (Expansion.addRoom(player) != "success") player.sendMessage("No room for a new room here");
+```
