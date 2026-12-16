@@ -29,5 +29,6 @@ commands.mindpalaces.expand.not_a_wall=You need to look at a wall of a room in y
 commands.mindpalaces.expand.no_space=There is no space for this Mind Palace to grow in that direction
 commands.mindpalaces.expand.blocked=Another Mind Palace is in the way
 commands.mindpalaces.expand.too_many_rooms=This Mind Palace can't have any more rooms
+commands.mindpalaces.expand.too_many_wall_pushes=The walls of this Mind Palace can't be pushed out any further
 commands.mindpalaces.expand.room_too_large=This room can't grow any larger in that direction
 commands.mindpalaces.expand.success=The Mind Palace expanded

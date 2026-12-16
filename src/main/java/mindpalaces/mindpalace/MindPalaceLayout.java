@@ -24,7 +24,7 @@ import java.util.Set;
  */
 public class MindPalaceLayout {
 	public enum Mode { NEIGHBOUR, FREE }
-	public enum ExpandResult { SUCCESS, NOT_A_WALL, NO_SPACE, BLOCKED, TOO_MANY_ROOMS, ROOM_TOO_LARGE }
+	public enum ExpandResult { SUCCESS, NOT_A_WALL, NO_SPACE, BLOCKED, TOO_MANY_ROOMS, TOO_MANY_WALL_PUSHES, ROOM_TOO_LARGE }
 
 	private static final int UNLIMITED = 30_000_000;
 
@@ -33,6 +33,7 @@ public class MindPalaceLayout {
 	private final Box claim;
 	private final List<List<Box>> rooms = new ArrayList<>();
 	private final List<Box> tunnels = new ArrayList<>();
+	private int wallPushes = 0;
 	private Vec3d spawnPos = null;
 
 	private Set<BlockPos> walls = null;
@@ -103,6 +104,7 @@ public class MindPalaceLayout {
 		NBTTagList tunnelList = new NBTTagList();
 		for (Box tunnel : tunnels) tunnelList.appendTag(tunnel.toNBT());
 		nbt.setTag(DataKeys.TUNNELS, tunnelList);
+		nbt.setInteger(DataKeys.WALL_PUSHES, wallPushes);
 
 		if (spawnPos != null) nbt.setTag(DataKeys.SPAWNPOS, MindPalace.writeVec3dToNBT(spawnPos));
 		return nbt;
@@ -128,6 +130,7 @@ public class MindPalaceLayout {
 
 		NBTTagList tunnelList = nbt.getTagList(DataKeys.TUNNELS, 11);
 		for (int i = 0; i < tunnelList.tagCount(); i++) layout.tunnels.add(Box.fromNBT(tunnelList.getIntArrayAt(i)));
+		layout.wallPushes = nbt.getInteger(DataKeys.WALL_PUSHES);
 
 		if (nbt.hasKey(DataKeys.SPAWNPOS)) layout.spawnPos = MindPalace.readVec3dFromNBT(nbt.getCompoundTag(DataKeys.SPAWNPOS));
 		return layout;
@@ -278,6 +281,7 @@ public class MindPalaceLayout {
 	public ExpandResult pushWall(BlockPos wallPos, EnumFacing hitSide) {
 		Target target = findTarget(wallPos, hitSide);
 		if (target == null) return ExpandResult.NOT_A_WALL;
+		if (ConfigHandler.maxWallPushes >= 0 && wallPushes >= ConfigHandler.maxWallPushes) return ExpandResult.TOO_MANY_WALL_PUSHES;
 		EnumFacing dir = hitSide.getOpposite();
 		Box box = target.box;
 
@@ -309,6 +313,7 @@ public class MindPalaceLayout {
 		Set<BlockPos> oldWalls = getWalls();
 		if (growBox) target.room.set(target.index, newBox);
 		else target.room.add(newBox);
+		wallPushes++;
 		onChanged(oldWalls);
 		return ExpandResult.SUCCESS;
 	}

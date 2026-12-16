@@ -62,6 +62,11 @@ public class ConfigHandler {
     @Config.RangeInt(min = -1)
     public static int maxRooms = 4;
 
+    @Config.Comment("How often the walls of a mind palace can be pushed out in total. Set to -1 for no limit.")
+    @Config.Name("Max Wall Pushes")
+    @Config.RangeInt(min = -1)
+    public static int maxWallPushes = -1;
+
     @Config.Comment("Walls of a room can be pushed out until the room is this many times as large as the base size on that axis. Set to -1 for no limit.")
     @Config.Name("Max Room Size Multiplier")
     @Config.RangeInt(min = -1)

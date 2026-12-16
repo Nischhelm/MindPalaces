@@ -33,6 +33,7 @@ public class DataKeys {
     public static final String CLAIM = "claim";
     public static final String ROOMS = "rooms";
     public static final String TUNNELS = "tunnels";
+    public static final String WALL_PUSHES = "wallPushes";
 
     // Sharing system keys
     public static final String UUID_GUEST = "uuid_guest";
