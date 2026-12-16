@@ -23,12 +23,18 @@ commands.mindpalaces.sharing.kicked.specific=Removed %s from your Mind Palace
 commands.mindpalaces.sharing.notguest=%s is not currently in your Mind Palace
 
 commands.mindpalaces.expand.invalidusage=Invalid usage. Look at a wall of your Mind Palace and use: /mindpalaces expand <wall|room>
-commands.mindpalaces.expand.notinmp=You need to be in a Mind Palace to expand it
-commands.mindpalaces.expand.notowner=Only the owner of this Mind Palace can expand it
-commands.mindpalaces.expand.not_a_wall=You need to look at a wall of a room in your Mind Palace
-commands.mindpalaces.expand.no_space=There is no space for this Mind Palace to grow in that direction
-commands.mindpalaces.expand.blocked=Another Mind Palace is in the way
-commands.mindpalaces.expand.too_many_rooms=This Mind Palace can't have any more rooms
-commands.mindpalaces.expand.too_many_wall_pushes=The walls of this Mind Palace can't be pushed out any further
-commands.mindpalaces.expand.room_too_large=This room can't grow any larger in that direction
-commands.mindpalaces.expand.success=The Mind Palace expanded
+
+mindpalaces.expand.success=The Mind Palace expanded
+mindpalaces.expand.not_in_mp=You need to be in a Mind Palace to expand it
+mindpalaces.expand.not_owner=Only the owner of this Mind Palace can expand it
+mindpalaces.expand.not_a_wall=You need to target a wall of a room in your Mind Palace
+mindpalaces.expand.no_space=There is no space for this Mind Palace to grow in that direction
+mindpalaces.expand.blocked=Another Mind Palace is in the way
+mindpalaces.expand.too_many_rooms=This Mind Palace can't have any more rooms
+mindpalaces.expand.too_many_wall_pushes=The walls of this Mind Palace can't be pushed out any further
+mindpalaces.expand.room_too_large=This room can't grow any larger in that direction
+
+item.mindpalaces.wall_upgrade.name=Mind Palace Wall Upgrade
+item.mindpalaces.wall_upgrade.desc=Use on a wall of your Mind Palace to push it out by one block
+item.mindpalaces.room_upgrade.name=Mind Palace Room Upgrade
+item.mindpalaces.room_upgrade.desc=Use on a wall of your Mind Palace to add a new room behind it

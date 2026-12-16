@@ -8,6 +8,10 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.potion.PotionEffect;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraft.world.storage.WorldSavedData;
 import net.minecraftforge.fml.common.FMLCommonHandler;
@@ -23,6 +27,7 @@ public class MindPalaceData extends WorldSavedData {
     private static final String KEY = "mindpalaces";
     private static final int DATA_VERSION = 1;
     private static final int GAP_BETWEEN_MPS = 4;
+    private static final int EXPAND_REACH = 32;
     private static MindPalaceData clientCache = null;
 
     private final Map<UUID, MindPalace> mindPalaces = new HashMap<>();
@@ -214,6 +219,22 @@ public class MindPalaceData extends WorldSavedData {
     /** Only hosts can expand their mind palace, guests can't. If mind palaces are shared, everyone can. */
     public boolean canExpand(EntityPlayer player){
         return getForPlayer(player, false).getLayout() == getForPlayer(player, true).getLayout();
+    }
+
+    /** Expands the mind palace the player is in at the given wall block, as seen from the side it got hit on */
+    public MindPalaceLayout.ExpandResult expand(EntityPlayer player, MindPalaceLayout.Expansion expansion, BlockPos wallPos, EnumFacing hitSide){
+        if(player.dimension != MindPalaces.DIMENSION_ID) return MindPalaceLayout.ExpandResult.NOT_IN_MP;
+        if(!canExpand(player)) return MindPalaceLayout.ExpandResult.NOT_OWNER;
+        return getForPlayer(player, false).getLayout().expand(expansion, wallPos, hitSide);
+    }
+
+    /** Expands the mind palace the player is in at the wall block the player is looking at */
+    public MindPalaceLayout.ExpandResult expandAtLook(EntityPlayer player, MindPalaceLayout.Expansion expansion){
+        Vec3d eyes = player.getPositionEyes(1);
+        Vec3d end = eyes.add(player.getLookVec().scale(EXPAND_REACH));
+        RayTraceResult hit = player.world.rayTraceBlocks(eyes, end, false, true, false);
+        if(hit == null || hit.typeOfHit != RayTraceResult.Type.BLOCK) return MindPalaceLayout.ExpandResult.NOT_A_WALL;
+        return expand(player, expansion, hit.getBlockPos(), hit.sideHit);
     }
 
     public void clear() {

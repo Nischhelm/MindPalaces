@@ -15,6 +15,7 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -24,7 +25,14 @@ import java.util.Set;
  */
 public class MindPalaceLayout {
 	public enum Mode { NEIGHBOUR, FREE }
-	public enum ExpandResult { SUCCESS, NOT_A_WALL, NO_SPACE, BLOCKED, TOO_MANY_ROOMS, TOO_MANY_WALL_PUSHES, ROOM_TOO_LARGE }
+	public enum Expansion { WALL, ROOM }
+	public enum ExpandResult {
+		SUCCESS, NOT_IN_MP, NOT_OWNER, NOT_A_WALL, NO_SPACE, BLOCKED, TOO_MANY_ROOMS, TOO_MANY_WALL_PUSHES, ROOM_TOO_LARGE;
+
+		public String getTranslationKey() {
+			return "mindpalaces.expand." + name().toLowerCase(Locale.ROOT);
+		}
+	}
 
 	private static final int UNLIMITED = 30_000_000;
 
@@ -150,6 +158,19 @@ public class MindPalaceLayout {
 		return mode;
 	}
 
+	public int getRoomCount() {
+		return rooms.size();
+	}
+
+	public int getWallPushes() {
+		return wallPushes;
+	}
+
+	public void setWallPushes(int wallPushes) {
+		this.wallPushes = wallPushes;
+		MindPalaceData.get().markDirty();
+	}
+
 	private int baseSize(EnumFacing.Axis axis) {
 		switch (axis) {
 			case X: return baseX;
@@ -225,6 +246,10 @@ public class MindPalaceLayout {
 	}
 
 	// ---------------- Expansion ----------------
+
+	public ExpandResult expand(Expansion expansion, BlockPos wallPos, EnumFacing hitSide) {
+		return expansion == Expansion.ROOM ? addRoom(wallPos, hitSide) : pushWall(wallPos, hitSide);
+	}
 
 	private static class Target {
 		final List<Box> room;

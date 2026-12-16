@@ -1,7 +1,6 @@
 package mindpalaces.network;
 
 import com.mojang.authlib.GameProfile;
-import mindpalaces.MindPalaces;
 import mindpalaces.handler.ConfigHandler;
 import mindpalaces.mindpalace.MindPalaceData;
 import mindpalaces.mindpalace.MindPalaceLayout;
@@ -14,8 +13,6 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.RayTraceResult;
-import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.text.TextComponentTranslation;
 
 import javax.annotation.Nonnull;
@@ -207,24 +204,11 @@ public class CommandMindPalace implements ICommand {
     private void handleExpand(EntityPlayer player, String[] args) throws CommandException {
         if (!player.canUseCommand(2, "mindpalaces.expand")) throw new CommandException("commands.generic.permission");
         if (args.length != 2 || !("wall".equals(args[1]) || "room".equals(args[1]))) throw new CommandException("commands.mindpalaces.expand.invalidusage");
-        if (player.dimension != MindPalaces.DIMENSION_ID) throw new CommandException("commands.mindpalaces.expand.notinmp");
+        MindPalaceLayout.Expansion expansion = "wall".equals(args[1]) ? MindPalaceLayout.Expansion.WALL : MindPalaceLayout.Expansion.ROOM;
+        MindPalaceLayout.ExpandResult result = MindPalaceData.get().expandAtLook(player, expansion);
 
-        MindPalaceData data = MindPalaceData.get();
-        if (!data.canExpand(player)) throw new CommandException("commands.mindpalaces.expand.notowner");
-
-        Vec3d eyes = player.getPositionEyes(1);
-        Vec3d end = eyes.add(player.getLookVec().scale(32));
-        RayTraceResult hit = player.world.rayTraceBlocks(eyes, end, false, true, false);
-        if (hit == null || hit.typeOfHit != RayTraceResult.Type.BLOCK) throw new CommandException("commands.mindpalaces.expand.notawall");
-
-        MindPalaceLayout layout = data.getForPlayer(player, false).getLayout();
-        MindPalaceLayout.ExpandResult result = "wall".equals(args[1])
-                ? layout.pushWall(hit.getBlockPos(), hit.sideHit)
-                : layout.addRoom(hit.getBlockPos(), hit.sideHit);
-
-        if (result != MindPalaceLayout.ExpandResult.SUCCESS)
-            throw new CommandException("commands.mindpalaces.expand." + result.name().toLowerCase(Locale.ROOT));
-        player.sendMessage(new TextComponentTranslation("commands.mindpalaces.expand.success"));
+        if (result != MindPalaceLayout.ExpandResult.SUCCESS) throw new CommandException(result.getTranslationKey());
+        player.sendMessage(new TextComponentTranslation(result.getTranslationKey()));
     }
 
     private UUID parseAndVerifyInvitation(EntityPlayer player, String uuidArg) throws CommandException {
