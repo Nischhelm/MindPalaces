@@ -37,6 +37,12 @@ public class DataKeys {
     public static final String WALL_PUSHES = "wallPushes";
 
     // Sharing system keys
+    public static final String GUESTS = "guests";
+    public static final String INVITED = "invited";
+    public static final String DREAM_TARGET = "dreamTarget";
+    public static final String VISITING = "visiting";
+
+    // Sharing before guests could be in multiple mind palaces
     public static final String UUID_GUEST = "uuid_guest";
     public static final String UUID_HOST = "uuid_host";
     public static final String DREAMING_AT_LIST = "dreamingAtList";

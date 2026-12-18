@@ -39,7 +39,15 @@ How far Mind Palaces can grow is limited in the `layout.expansion` and `layout.p
 
 ## Commands
 
-*   `/mindpalaces dream <with|allow|reject|alone> [player]`: share your Mind Palace with other players
+*   `/mindpalaces dream ...` (op level configurable, default 2): share your Mind Palace with other players. Players can be guests in several Mind Palaces at once
+    *   `with <player>`: invite a player, they get a clickable accept/decline message
+    *   `allow <host>` / `reject <host>`: accept or decline an invitation. Accepting makes you dream in the host's Mind Palace from now on
+    *   `at <host>`: dream in that host's Mind Palace from now on
+    *   `alone`: dream in your own Mind Palace again, without losing access to the others
+    *   `leave <host>`: stop being a guest in that host's Mind Palace
+    *   `kick <player|all>`: remove guests from your Mind Palace
+
+    Choosing a different Mind Palace while in the Mind Palace dimension moves you there right away.
 *   `/mindpalaces expand <wall|room>` (op): expands the Mind Palace at the wall you are looking at, like the upgrade items
 *   `/mindpalaces unlock [player|all]` (op): lets players enter their Mind Palace again right away, for example after the world time was set back with `/time set`
 *   `/mindpalaces assign <player> <new [size|sizeX sizeY sizeZ]|here|number>` (op): gives the player a new Mind Palace (of the configured size, or the given one as base size for its rooms), the owner-less one you stand in, or the owner-less one with that number (counted from #0 along the line of Mind Palaces). Their previous Mind Palace becomes owner-less, nothing in it gets lost

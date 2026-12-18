@@ -232,6 +232,11 @@ public class ConfigHandler {
         @Config.Name("Allow Mind Palace Sharing")
         public boolean allowSharing = true;
 
+        @Config.Comment("Op level needed to use /mindpalaces dream (inviting, accepting, kicking, choosing whose mind palace to dream in). Set to 0 to allow all players to use the commands.")
+        @Config.Name("Dream Command Op Level")
+        @Config.RangeInt(min = 0, max = 4)
+        public int dreamCommandOpLevel = 2;
+
         @Config.Comment("For small multiplayer groups, this can be used so all players share the same mind palace. Suggested to increase size of MP to 7 or 9.")
         @Config.Name("Mind Palace is globally shared")
         public boolean mpIsShared = false;

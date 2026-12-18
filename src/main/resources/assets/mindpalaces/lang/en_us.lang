@@ -1,26 +1,34 @@
 effects.mindpalaces.sleepparalysis=Sleep Paralysis
 
 mindpalaces.teleport.entering=Entering Mind Palace...
+mindpalaces.teleport.entering.guest=Entering %s's Mind Palace...
 mindpalaces.teleport.leaving=Leaving Mind Palace...
 mindpalaces.item.blocked=This item can't be used in the Mind Palace
 mindpalaces.block.blocked=This block can't be used in the Mind Palace
 
-commands.mindpalaces.invalidusage=Invalid usage. Use: /mindpalaces dream <with|alone|allow|reject> [player]
+commands.mindpalaces.invalidusage=Invalid usage. Use: /mindpalaces dream <with|allow|reject|at|alone|leave|kick> [player]
 commands.mindpalaces.sharing.disabled=Mind Palace sharing is disabled on this server
+commands.mindpalaces.sharing.self=You can't invite yourself
+commands.mindpalaces.sharing.alreadyguest=%s already is a guest in your Mind Palace
 commands.mindpalaces.sharing.sent=Invitation sent to %s to be guest in your Mind Palace
 commands.mindpalaces.sharing.sent.offline=%s is offline. They will see the invitation when they log in.
 commands.mindpalaces.sharing.received=%s invited you to be a guest in their Mind Palace. %s or %s
-commands.mindpalaces.sharing.accepted=You are now guest in %s's Mind Palace. Use /mindpalaces dream alone to leave.
+commands.mindpalaces.sharing.accepted=You are now guest in %s's Mind Palace and dream there from now on. Use /mindpalaces dream alone to dream in your own again.
 commands.mindpalaces.sharing.declined=You declined %s's invitation
-commands.mindpalaces.sharing.host.accepted=%s is now guest in your Mind Palace. Use /mindpalaces dream alone to remove all guests.
+commands.mindpalaces.sharing.host.accepted=%s is now guest in your Mind Palace. Use /mindpalaces dream kick to remove guests.
 commands.mindpalaces.sharing.host.declined=%s declined your invitation
-commands.mindpalaces.sharing.noinvitation=You don't have any pending invitations
-commands.mindpalaces.sharing.left=You are now dreaming alone again
-commands.mindpalaces.sharing.notdreaming=You are already dreaming alone
+commands.mindpalaces.sharing.noinvitation=You don't have an invitation from %s
+commands.mindpalaces.sharing.notguestof=You are not a guest in %s's Mind Palace
+commands.mindpalaces.sharing.at=You now dream in %s's Mind Palace
+commands.mindpalaces.sharing.left=You now dream in your own Mind Palace again
+commands.mindpalaces.sharing.notdreaming=You already dream in your own Mind Palace
+commands.mindpalaces.sharing.leave=You are no longer a guest in %s's Mind Palace
+commands.mindpalaces.sharing.host.left=%s is no longer a guest in your Mind Palace
+commands.mindpalaces.sharing.noguests=Your Mind Palace doesn't have any guests
 commands.mindpalaces.sharing.kickedall=All guests have been removed from your Mind Palace
 commands.mindpalaces.sharing.kicked=%s has removed you from their Mind Palace
 commands.mindpalaces.sharing.kicked.specific=Removed %s from your Mind Palace
-commands.mindpalaces.sharing.notguest=%s is not currently in your Mind Palace
+commands.mindpalaces.sharing.notguest=%s is not a guest in your Mind Palace
 
 commands.mindpalaces.unlock.invalidusage=Invalid usage. Use: /mindpalaces unlock [player|all]
 commands.mindpalaces.unlock.success=%s can enter their Mind Palace again right away

@@ -1,6 +1,5 @@
 package mindpalaces.mindpalace;
 
-import com.mojang.authlib.GameProfile;
 import mindpalaces.MindPalaces;
 import mindpalaces.Tags;
 import mindpalaces.handler.ConfigHandler;
@@ -199,37 +198,12 @@ public class MindPalaceEventHandler {
         // Delay execution by 1 tick
         final UUID playerUUID = player.getUniqueID();
         final MinecraftServer server = player.getServer();
-        player.getServer().addScheduledTask(new Runnable() {
-            @Override
-            public void run() {
-                MindPalaceData data = MindPalaceData.get();
-                UUID pendingHost = MindPalaceSharingManager.getPendingHost(data, playerUUID);
+        server.addScheduledTask(() -> {
+            EntityPlayerMP serverPlayer = server.getPlayerList().getPlayerByUUID(playerUUID);
+            if (serverPlayer == null || !MindPalaceSharingManager.canUseCommands(serverPlayer)) return;
 
-                if (pendingHost != null) {
-                    EntityPlayerMP serverPlayer = server.getPlayerList().getPlayerByUUID(playerUUID);
-                    if (serverPlayer == null) return;
-
-                    // Get host name and send invitation
-                    String hostName = getPlayerName(server, pendingHost);
-                    MindPalaceSharingManager.sendInvitationMessage(serverPlayer, hostName, pendingHost);
-                }
-            }
+            for (UUID pendingHost : MindPalaceSharingManager.getPendingHosts(MindPalaceData.get(), playerUUID))
+                MindPalaceSharingManager.sendInvitationMessage(serverPlayer, MindPalaceSharingManager.getPlayerName(server, pendingHost), pendingHost);
         });
-    }
-
-    private static String getPlayerName(MinecraftServer server, UUID playerUUID) {
-        // Try online players first
-        EntityPlayerMP onlinePlayer = server.getPlayerList().getPlayerByUUID(playerUUID);
-        if (onlinePlayer != null) {
-            return onlinePlayer.getName();
-        }
-
-        // Try player profile cache
-        GameProfile profile = server.getPlayerProfileCache().getProfileByUUID(playerUUID);
-        if (profile != null) {
-            return profile.getName();
-        }
-
-        return playerUUID.toString(); // Fallback
     }
 }

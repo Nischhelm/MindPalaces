@@ -36,7 +36,7 @@ public class CommandMindPalace implements ICommand {
         if (sender.canUseCommand(2, "mindpalaces.expand")) {
             return "/mindpalaces <dream|expand|unlock|assign|list> ...";
         }
-        return "/mindpalaces dream <with|alone|allow|reject> [player]";
+        return "/mindpalaces dream <with|allow|reject|at|alone|leave|kick> [player]";
     }
 
     @Override
@@ -75,148 +75,130 @@ public class CommandMindPalace implements ICommand {
         }
 
         if (!"dream".equals(mainCommand)) throw new CommandException("commands.mindpalaces.invalidusage");
+        if (!MindPalaceSharingManager.canUseCommands(player)) throw new CommandException("commands.generic.permission");
+        if (!ConfigHandler.sharing.allowSharing) throw new CommandException("commands.mindpalaces.sharing.disabled");
         if (args.length < 2) throw new CommandException("commands.mindpalaces.invalidusage");
 
-        String subcommand = args[1];
-
-        switch (subcommand) {
+        switch (args[1]) {
             case "with": handleDreamWith(server, player, args); break;
-            case "allow": handleAllow(server, player, args); break;
-            case "reject": handleReject(server, player, args); break;
-            case "alone": handleDreamAlone(server, player, args); break;
+            case "allow": handleAllow(server, player, args, true); break;
+            case "reject": handleAllow(server, player, args, false); break;
+            case "at": handleDreamAt(server, player, args); break;
+            case "alone": handleDreamAlone(player); break;
+            case "leave": handleLeave(server, player, args); break;
+            case "kick": handleKick(server, player, args); break;
             default: throw new CommandException("commands.mindpalaces.invalidusage");
         }
     }
 
     private void handleDreamWith(MinecraftServer server, EntityPlayer player, String[] args) throws CommandException {
-        if (!ConfigHandler.sharing.allowSharing) throw new CommandException("commands.mindpalaces.sharing.disabled");
-        if (args.length < 3) throw new CommandException("commands.mindpalaces.invalidusage");
-
-        // Handle inviting a player
+        if (args.length != 3) throw new CommandException("commands.mindpalaces.invalidusage");
         String targetName = args[2];
         UUID guestUUID = getPlayerUUIDByName(server, targetName);
+        if (guestUUID == null) throw new CommandException("commands.generic.player.notFound", targetName);
+        if (guestUUID.equals(player.getUniqueID())) throw new CommandException("commands.mindpalaces.sharing.self");
 
-        if (guestUUID == null) {
-            throw new CommandException("commands.generic.player.notFound", targetName);
-        }
-
-        // Create invitation
         MindPalaceData data = MindPalaceData.get();
+        if (MindPalaceSharingManager.isGuest(data, guestUUID, player.getUniqueID())) throw new CommandException("commands.mindpalaces.sharing.alreadyguest", targetName);
         MindPalaceSharingManager.createInvitation(data, guestUUID, player.getUniqueID());
 
-        // Check if target is online
         EntityPlayerMP targetPlayer = getOnlinePlayer(server, guestUUID);
-
         if (targetPlayer != null) {
-            // Send clickable message to online player
             MindPalaceSharingManager.sendInvitationMessage(targetPlayer, player.getName(), player.getUniqueID());
             player.sendMessage(new TextComponentTranslation("commands.mindpalaces.sharing.sent", targetName));
         } else {
-            // Player is offline, will see message on login
             player.sendMessage(new TextComponentTranslation("commands.mindpalaces.sharing.sent.offline", targetName));
         }
     }
 
-    private void handleAllow(MinecraftServer server, EntityPlayer player, String[] args) throws CommandException {
-        if (!ConfigHandler.sharing.allowSharing) throw new CommandException("commands.mindpalaces.sharing.disabled");
-        if (args.length < 3) throw new CommandException("commands.mindpalaces.invalidusage");
-
-        UUID hostUUID = parseAndVerifyInvitation(player, args[2]);
-
-        // Accept invitation
-        MindPalaceData data = MindPalaceData.get();
-        MindPalaceSharingManager.acceptInvitation(data, player.getUniqueID());
-
-        // Get host name for message
+    private void handleAllow(MinecraftServer server, EntityPlayer player, String[] args, boolean accept) throws CommandException {
+        if (args.length != 3) throw new CommandException("commands.mindpalaces.invalidusage");
+        UUID hostUUID = parseHost(server, args[2]);
         String hostName = getPlayerName(server, hostUUID);
-        player.sendMessage(new TextComponentTranslation("commands.mindpalaces.sharing.accepted", hostName));
-
-        // Notify host if online
-        EntityPlayerMP host = getOnlinePlayer(server, hostUUID);
-        if (host != null) {
-            host.sendMessage(new TextComponentTranslation("commands.mindpalaces.sharing.host.accepted", player.getName()));
-        }
-    }
-
-    private void handleReject(MinecraftServer server, EntityPlayer player, String[] args) throws CommandException {
-        if (!ConfigHandler.sharing.allowSharing) throw new CommandException("commands.mindpalaces.sharing.disabled");
-        if (args.length < 3) throw new CommandException("commands.mindpalaces.invalidusage");
-
-        UUID hostUUID = parseAndVerifyInvitation(player, args[2]);
-
-        // Decline invitation
         MindPalaceData data = MindPalaceData.get();
-        MindPalaceSharingManager.declineInvitation(data, player.getUniqueID());
-
-        // Get host name for message
-        String hostName = getPlayerName(server, hostUUID);
-        player.sendMessage(new TextComponentTranslation("commands.mindpalaces.sharing.declined", hostName));
-
-        // Notify host if online
         EntityPlayerMP host = getOnlinePlayer(server, hostUUID);
-        if (host != null) {
-            host.sendMessage(new TextComponentTranslation("commands.mindpalaces.sharing.host.declined", player.getName()));
-        }
-    }
 
-    private void handleDreamAlone(MinecraftServer server, EntityPlayer player, String[] args) throws CommandException {
-        if (!ConfigHandler.sharing.allowSharing) throw new CommandException("commands.mindpalaces.sharing.disabled");
-
-        MindPalaceData data = MindPalaceData.get();
-        UUID playerUUID = player.getUniqueID();
-
-        if (args.length == 2) {
-            // No player specified - smart command
-            // Check if player is a guest (dreaming somewhere)
-            UUID currentHost = MindPalaceSharingManager.getCurrentHost(data, playerUUID);
-            if (currentHost != null) {
-                // Player is a guest - leave the dream
-                MindPalaceSharingManager.leaveDream(data, playerUUID);
-                player.sendMessage(new TextComponentTranslation("commands.mindpalaces.sharing.left"));
-                return;
-            }
-
-            // Check if player is a host (has guests)
-            Set<UUID> guests = MindPalaceSharingManager.getGuests(data, playerUUID);
-            if (!guests.isEmpty()) {
-                // Player is a host - kick all guests
-                Set<UUID> affected = MindPalaceSharingManager.kickAllGuests(data, playerUUID);
-                player.sendMessage(new TextComponentTranslation("commands.mindpalaces.sharing.kickedall"));
-
-                // Notify affected players if online
-                for (UUID guestUUID : affected) {
-                    EntityPlayerMP guest = getOnlinePlayer(server, guestUUID);
-                    if (guest != null) {
-                        guest.sendMessage(new TextComponentTranslation("commands.mindpalaces.sharing.kicked", player.getName()));
-                    }
-                }
-                return;
-            }
-
-            // Player is neither guest nor host
-            throw new CommandException("commands.mindpalaces.sharing.notdreaming");
+        if (accept) {
+            if (!MindPalaceSharingManager.acceptInvitation(data, player.getUniqueID(), hostUUID)) throw new CommandException("commands.mindpalaces.sharing.noinvitation", hostName);
+            data.moveToMindPalace(player, hostUUID);
+            player.sendMessage(new TextComponentTranslation("commands.mindpalaces.sharing.accepted", hostName));
+            if (host != null) host.sendMessage(new TextComponentTranslation("commands.mindpalaces.sharing.host.accepted", player.getName()));
         } else {
-            // Player specified - kick specific guest
-            String targetName = args[2];
-            UUID guestUUID = getPlayerUUIDByName(server, targetName);
+            if (!MindPalaceSharingManager.declineInvitation(data, player.getUniqueID(), hostUUID)) throw new CommandException("commands.mindpalaces.sharing.noinvitation", hostName);
+            player.sendMessage(new TextComponentTranslation("commands.mindpalaces.sharing.declined", hostName));
+            if (host != null) host.sendMessage(new TextComponentTranslation("commands.mindpalaces.sharing.host.declined", player.getName()));
+        }
+    }
 
-            if (guestUUID == null) {
-                throw new CommandException("commands.generic.player.notFound", targetName);
-            }
+    private void handleDreamAt(MinecraftServer server, EntityPlayer player, String[] args) throws CommandException {
+        if (args.length != 3) throw new CommandException("commands.mindpalaces.invalidusage");
+        UUID hostUUID = parseHost(server, args[2]);
+        String hostName = getPlayerName(server, hostUUID);
+        MindPalaceData data = MindPalaceData.get();
+        if (!MindPalaceSharingManager.isGuest(data, player.getUniqueID(), hostUUID)) throw new CommandException("commands.mindpalaces.sharing.notguestof", hostName);
 
-            boolean removed = MindPalaceSharingManager.kickGuest(data, playerUUID, guestUUID);
+        data.getForPlayer(player, true).setDreamTarget(hostUUID);
+        data.moveToMindPalace(player, hostUUID);
+        player.sendMessage(new TextComponentTranslation("commands.mindpalaces.sharing.at", hostName));
+    }
 
-            if (removed) {
-                player.sendMessage(new TextComponentTranslation("commands.mindpalaces.sharing.kicked.specific", targetName));
+    private void handleDreamAlone(EntityPlayer player) throws CommandException {
+        MindPalaceData data = MindPalaceData.get();
+        MindPalace own = data.getForPlayer(player, true);
+        boolean inOther = player.dimension == MindPalaces.DIMENSION_ID && own.getVisiting() != null;
+        if (own.getDreamTarget() == null && !inOther) throw new CommandException("commands.mindpalaces.sharing.notdreaming");
 
-                // Notify guest if online
+        own.setDreamTarget(null);
+        if (inOther) data.moveToMindPalace(player, null);
+        player.sendMessage(new TextComponentTranslation("commands.mindpalaces.sharing.left"));
+    }
+
+    private void handleLeave(MinecraftServer server, EntityPlayer player, String[] args) throws CommandException {
+        if (args.length != 3) throw new CommandException("commands.mindpalaces.invalidusage");
+        UUID hostUUID = parseHost(server, args[2]);
+        String hostName = getPlayerName(server, hostUUID);
+        MindPalaceData data = MindPalaceData.get();
+        if (!MindPalaceSharingManager.isGuest(data, player.getUniqueID(), hostUUID)) throw new CommandException("commands.mindpalaces.sharing.notguestof", hostName);
+
+        MindPalaceSharingManager.removeGuest(data, server, hostUUID, player.getUniqueID());
+        player.sendMessage(new TextComponentTranslation("commands.mindpalaces.sharing.leave", hostName));
+        EntityPlayerMP host = getOnlinePlayer(server, hostUUID);
+        if (host != null) host.sendMessage(new TextComponentTranslation("commands.mindpalaces.sharing.host.left", player.getName()));
+    }
+
+    private void handleKick(MinecraftServer server, EntityPlayer player, String[] args) throws CommandException {
+        if (args.length != 3) throw new CommandException("commands.mindpalaces.invalidusage");
+        MindPalaceData data = MindPalaceData.get();
+
+        if ("all".equals(args[2])) {
+            Set<UUID> affected = MindPalaceSharingManager.removeAllGuests(data, server, player.getUniqueID());
+            if (affected.isEmpty()) throw new CommandException("commands.mindpalaces.sharing.noguests");
+            player.sendMessage(new TextComponentTranslation("commands.mindpalaces.sharing.kickedall"));
+            for (UUID guestUUID : affected) {
                 EntityPlayerMP guest = getOnlinePlayer(server, guestUUID);
-                if (guest != null) {
-                    guest.sendMessage(new TextComponentTranslation("commands.mindpalaces.sharing.kicked", player.getName()));
-                }
-            } else {
-                player.sendMessage(new TextComponentTranslation("commands.mindpalaces.sharing.notguest", targetName));
+                if (guest != null) guest.sendMessage(new TextComponentTranslation("commands.mindpalaces.sharing.kicked", player.getName()));
             }
+            return;
+        }
+
+        String targetName = args[2];
+        UUID guestUUID = getPlayerUUIDByName(server, targetName);
+        if (guestUUID == null) throw new CommandException("commands.generic.player.notFound", targetName);
+        if (!MindPalaceSharingManager.removeGuest(data, server, player.getUniqueID(), guestUUID)) throw new CommandException("commands.mindpalaces.sharing.notguest", targetName);
+
+        player.sendMessage(new TextComponentTranslation("commands.mindpalaces.sharing.kicked.specific", targetName));
+        EntityPlayerMP guest = getOnlinePlayer(server, guestUUID);
+        if (guest != null) guest.sendMessage(new TextComponentTranslation("commands.mindpalaces.sharing.kicked", player.getName()));
+    }
+
+    /** Host given by UUID (from the clickable invitation) or name */
+    private UUID parseHost(MinecraftServer server, String arg) throws CommandException {
+        try {
+            return UUID.fromString(arg);
+        } catch (IllegalArgumentException e) {
+            UUID uuid = getPlayerUUIDByName(server, arg);
+            if (uuid == null) throw new CommandException("commands.generic.player.notFound", arg);
+            return uuid;
         }
     }
 
@@ -341,23 +323,6 @@ public class CommandMindPalace implements ICommand {
         return line.get(index);
     }
 
-    private UUID parseAndVerifyInvitation(EntityPlayer player, String uuidArg) throws CommandException {
-        UUID hostUUID;
-        try {
-            hostUUID = UUID.fromString(uuidArg);
-        } catch (IllegalArgumentException e) {
-            throw new CommandException("commands.mindpalaces.invalidusage");
-        }
-
-        MindPalaceData data = MindPalaceData.get();
-        UUID pendingHost = MindPalaceSharingManager.getPendingHost(data, player.getUniqueID());
-        if (pendingHost == null || !pendingHost.equals(hostUUID)) {
-            throw new CommandException("commands.mindpalaces.sharing.noinvitation");
-        }
-
-        return hostUUID;
-    }
-
     @Nullable
     private EntityPlayerMP getOnlinePlayer(MinecraftServer server, UUID playerUUID) {
         return server.getPlayerList().getPlayerByUUID(playerUUID);
@@ -381,19 +346,7 @@ public class CommandMindPalace implements ICommand {
     }
 
     private String getPlayerName(MinecraftServer server, UUID playerUUID) {
-        // Try online players first
-        EntityPlayerMP onlinePlayer = server.getPlayerList().getPlayerByUUID(playerUUID);
-        if (onlinePlayer != null) {
-            return onlinePlayer.getName();
-        }
-
-        // Try player profile cache
-        GameProfile profile = server.getPlayerProfileCache().getProfileByUUID(playerUUID);
-        if (profile != null) {
-            return profile.getName();
-        }
-
-        return playerUUID.toString(); // Fallback
+        return MindPalaceSharingManager.getPlayerName(server, playerUUID);
     }
 
     @Override
@@ -410,8 +363,8 @@ public class CommandMindPalace implements ICommand {
             }
             return CommandBase.getListOfStringsMatchingLastWord(args, "dream");
         } else if (args.length == 2) {
-            if ("dream".equals(args[0])) {
-                return CommandBase.getListOfStringsMatchingLastWord(args, "with", "allow", "reject", "alone");
+            if ("dream".equals(args[0]) && MindPalaceSharingManager.canUseCommands(sender)) {
+                return CommandBase.getListOfStringsMatchingLastWord(args, "with", "allow", "reject", "at", "alone", "leave", "kick");
             } else if ("expand".equals(args[0]) && sender.canUseCommand(2, "mindpalaces.expand")) {
                 return CommandBase.getListOfStringsMatchingLastWord(args, "wall", "room");
             } else if ("unlock".equals(args[0]) && sender.canUseCommand(2, "mindpalaces.unlock")) {
@@ -428,8 +381,18 @@ public class CommandMindPalace implements ICommand {
             if ("assign".equals(args[0]) && sender.canUseCommand(2, "mindpalaces.assign")) {
                 return CommandBase.getListOfStringsMatchingLastWord(args, "new", "here");
             }
-            if ("with".equals(args[1]) || "alone".equals(args[1])) {
-                return CommandBase.getListOfStringsMatchingLastWord(args, server.getOnlinePlayerNames());
+            if ("dream".equals(args[0]) && sender instanceof EntityPlayer && MindPalaceSharingManager.canUseCommands(sender)) {
+                MindPalaceData data = MindPalaceData.get();
+                UUID self = ((EntityPlayer) sender).getUniqueID();
+                switch (args[1]) {
+                    case "with": return CommandBase.getListOfStringsMatchingLastWord(args, server.getOnlinePlayerNames());
+                    case "allow": case "reject": return CommandBase.getListOfStringsMatchingLastWord(args, getNames(server, MindPalaceSharingManager.getPendingHosts(data, self)));
+                    case "at": case "leave": return CommandBase.getListOfStringsMatchingLastWord(args, getNames(server, MindPalaceSharingManager.getHosts(data, self)));
+                    case "kick":
+                        List<String> options = getNames(server, MindPalaceSharingManager.getGuests(data, self));
+                        options.add("all");
+                        return CommandBase.getListOfStringsMatchingLastWord(args, options);
+                }
             }
         }
         else if (args.length <= 6 && "assign".equals(args[0]) && "new".equals(args[2]) && sender.canUseCommand(2, "mindpalaces.assign")) {
@@ -441,7 +404,13 @@ public class CommandMindPalace implements ICommand {
 
     @Override
     public boolean isUsernameIndex(@Nonnull String[] args, int index) {
-        return index == 2 && args.length > 1 && ("with".equals(args[1]) || "alone".equals(args[1]));
+        return index == 2 && args.length > 1 && "with".equals(args[1]);
+    }
+
+    private List<String> getNames(MinecraftServer server, Collection<UUID> uuids) {
+        List<String> names = new ArrayList<>();
+        for (UUID uuid : uuids) names.add(getPlayerName(server, uuid));
+        return names;
     }
 
     @Override

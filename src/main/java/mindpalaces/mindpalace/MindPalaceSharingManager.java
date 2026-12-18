@@ -1,13 +1,17 @@
 package mindpalaces.mindpalace;
 
+import com.mojang.authlib.GameProfile;
+import mindpalaces.handler.ConfigHandler;
+import net.minecraft.command.ICommandSender;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.util.text.event.ClickEvent;
 
-import javax.annotation.Nullable;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -15,150 +19,117 @@ import java.util.UUID;
 
 /**
  * Stateless utility class for managing Mind Palace sharing operations.
- * All methods take MindPalaceData as first parameter and operate on its maps.
+ * Hosts keep their guests and invitations, guests keep which host they chose to dream at and which mind palace they are in.
  */
 public class MindPalaceSharingManager {
 
-    /**
-     * Create a pending invitation. Overwrites any existing invitation for the guest.
-     */
+    /** Whether the sender may use the /mindpalaces dream commands */
+    public static boolean canUseCommands(ICommandSender sender) {
+        int level = ConfigHandler.sharing.dreamCommandOpLevel;
+        return level <= 0 || sender.canUseCommand(level, "mindpalaces.dream");
+    }
+
     public static void createInvitation(MindPalaceData data, UUID guest, UUID host) {
-        data.getPendingInvitations().put(guest, host);
+        data.getOrCreate(host).getInvited().add(guest);
         data.markDirty();
     }
 
     /**
-     * Accept a pending invitation and move it to active dreaming connection.
-     * @return host UUID if invitation existed, null otherwise
+     * Turns a pending invitation into being a guest. The guest dreams at the host from now on.
+     * @return false if there was no invitation
      */
-    @Nullable
-    public static UUID acceptInvitation(MindPalaceData data, UUID guest) {
-        UUID host = data.getPendingInvitations().remove(guest);
-        if (host != null) {
-            data.getDreamingAt().put(guest, host);
-            data.markDirty();
-        }
-        return host;
+    public static boolean acceptInvitation(MindPalaceData data, UUID guest, UUID host) {
+        MindPalace hostMp = data.getOrCreate(host);
+        if (!hostMp.getInvited().remove(guest)) return false;
+        hostMp.getGuests().add(guest);
+        data.getOrCreate(guest).setDreamTarget(host);
+        data.markDirty();
+        return true;
+    }
+
+    /** @return false if there was no invitation */
+    public static boolean declineInvitation(MindPalaceData data, UUID guest, UUID host) {
+        if (!data.getOrCreate(host).getInvited().remove(guest)) return false;
+        data.markDirty();
+        return true;
+    }
+
+    public static boolean isGuest(MindPalaceData data, UUID guest, UUID host) {
+        MindPalace hostMp = data.getByUUID(host);
+        return hostMp != null && hostMp.getGuests().contains(guest);
+    }
+
+    public static boolean hasInvitation(MindPalaceData data, UUID guest, UUID host) {
+        MindPalace hostMp = data.getByUUID(host);
+        return hostMp != null && hostMp.getInvited().contains(guest);
     }
 
     /**
-     * Decline a pending invitation.
-     * @return host UUID if invitation existed, null otherwise
+     * Removes the guest from the host's guests and invitations and gets them out of the host's mind palace.
+     * @return true if anything changed
      */
-    @Nullable
-    public static UUID declineInvitation(MindPalaceData data, UUID guest) {
-        UUID host = data.getPendingInvitations().remove(guest);
-        if (host != null) {
-            data.markDirty();
-        }
-        return host;
-    }
+    public static boolean removeGuest(MindPalaceData data, MinecraftServer server, UUID host, UUID guest) {
+        MindPalace hostMp = data.getOrCreate(host);
+        boolean removed = hostMp.getGuests().remove(guest) | hostMp.getInvited().remove(guest);
 
-    /**
-     * Leave an active dream (stop dreaming at another player's Mind Palace).
-     * @return host UUID if was dreaming, null otherwise
-     */
-    @Nullable
-    public static UUID leaveDream(MindPalaceData data, UUID guest) {
-        UUID host = data.getDreamingAt().remove(guest);
-        if (host != null) {
-            data.markDirty();
-        }
-        return host;
-    }
-
-    /**
-     * Kick all guests and cancel all pending invitations for a specific host.
-     * @return Set of affected guest UUIDs (both dreaming and pending)
-     */
-    public static Set<UUID> kickAllGuests(MindPalaceData data, UUID host) {
-        Set<UUID> affected = new HashSet<>();
-        Map<UUID, UUID> dreamingAt = data.getDreamingAt();
-        Map<UUID, UUID> pending = data.getPendingInvitations();
-
-        // Remove all active dreamers
-        dreamingAt.entrySet().removeIf(entry -> {
-            if (entry.getValue().equals(host)) {
-                affected.add(entry.getKey());
-                return true;
+        MindPalace guestMp = data.getByUUID(guest);
+        if (guestMp != null) {
+            if (host.equals(guestMp.getDreamTarget())) guestMp.setDreamTarget(null);
+            if (host.equals(guestMp.getVisiting())) {
+                EntityPlayerMP online = server.getPlayerList().getPlayerByUUID(guest);
+                if (online != null) data.moveToMindPalace(online, null);
+                else guestMp.setVisiting(null);
+                removed = true;
             }
-            return false;
-        });
-
-        // Remove all pending invitations
-        pending.entrySet().removeIf(entry -> {
-            if (entry.getValue().equals(host)) {
-                affected.add(entry.getKey());
-                return true;
-            }
-            return false;
-        });
-
-        if (!affected.isEmpty()) {
-            data.markDirty();
         }
 
-        return affected;
-    }
-
-    /**
-     * Kick a specific guest (and/or cancel their pending invitation).
-     * @return true if anything was removed
-     */
-    public static boolean kickGuest(MindPalaceData data, UUID host, UUID guest) {
-        boolean removed = false;
-
-        // Check if guest is dreaming at this host's MP
-        UUID dreamingAtHost = data.getDreamingAt().get(guest);
-        if (dreamingAtHost != null && dreamingAtHost.equals(host)) {
-            data.getDreamingAt().remove(guest);
-            removed = true;
-        }
-
-        // Check if guest has pending invitation from this host
-        UUID pendingFrom = data.getPendingInvitations().get(guest);
-        if (pendingFrom != null && pendingFrom.equals(host)) {
-            data.getPendingInvitations().remove(guest);
-            removed = true;
-        }
-
-        if (removed) {
-            data.markDirty();
-        }
-
+        if (removed) data.markDirty();
         return removed;
     }
 
     /**
-     * Get the host UUID for a pending invitation.
-     * @return host UUID if pending invitation exists, null otherwise (readonly)
+     * Removes all guests and invitations of the host, and everyone in their mind palace.
+     * @return the affected players
      */
-    @Nullable
-    public static UUID getPendingHost(MindPalaceData data, UUID guest) {
-        return data.getPendingInvitations().get(guest);
+    public static Set<UUID> removeAllGuests(MindPalaceData data, MinecraftServer server, UUID host) {
+        Set<UUID> affected = new HashSet<>(getGuests(data, host));
+        affected.addAll(data.getOrCreate(host).getInvited());
+        for (Map.Entry<UUID, MindPalace> entry : data.getAllEntries())
+            if (host.equals(entry.getValue().getVisiting()) && !entry.getKey().equals(host))
+                affected.add(entry.getKey());
+        for (UUID guest : affected) removeGuest(data, server, host, guest);
+        return affected;
     }
 
-    /**
-     * Get the host UUID for an active dream.
-     * @return host UUID if currently dreaming at another MP, null otherwise (readonly)
-     */
-    @Nullable
-    public static UUID getCurrentHost(MindPalaceData data, UUID guest) {
-        return data.getDreamingAt().get(guest);
+    /** Hosts whose mind palace the player is allowed to dream in */
+    public static Set<UUID> getHosts(MindPalaceData data, UUID guest) {
+        Set<UUID> hosts = new HashSet<>();
+        for (Map.Entry<UUID, MindPalace> entry : data.getAllEntries())
+            if (entry.getValue().getGuests().contains(guest)) hosts.add(entry.getKey());
+        return hosts;
     }
 
-    /**
-     * Get all guests currently dreaming at a host's Mind Palace.
-     * @return Set of guest UUIDs (readonly)
-     */
+    /** Hosts that invited the player and didn't get an answer yet */
+    public static Set<UUID> getPendingHosts(MindPalaceData data, UUID guest) {
+        Set<UUID> hosts = new HashSet<>();
+        for (Map.Entry<UUID, MindPalace> entry : data.getAllEntries())
+            if (entry.getValue().getInvited().contains(guest)) hosts.add(entry.getKey());
+        return hosts;
+    }
+
     public static Set<UUID> getGuests(MindPalaceData data, UUID host) {
-        Set<UUID> guests = new HashSet<>();
-        data.getDreamingAt().forEach((guest, h) -> {
-            if (h.equals(host)) {
-                guests.add(guest);
-            }
-        });
-        return guests;
+        MindPalace hostMp = data.getByUUID(host);
+        return hostMp == null ? new HashSet<>() : new HashSet<>(hostMp.getGuests());
+    }
+
+    public static String getPlayerName(MinecraftServer server, UUID playerUUID) {
+        EntityPlayerMP onlinePlayer = server.getPlayerList().getPlayerByUUID(playerUUID);
+        if (onlinePlayer != null) return onlinePlayer.getName();
+
+        GameProfile profile = server.getPlayerProfileCache().getProfileByUUID(playerUUID);
+        if (profile != null) return profile.getName();
+
+        return playerUUID.toString();
     }
 
     /**

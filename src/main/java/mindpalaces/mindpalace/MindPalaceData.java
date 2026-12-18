@@ -28,14 +28,12 @@ import java.util.UUID;
 
 public class MindPalaceData extends WorldSavedData {
     private static final String KEY = "mindpalaces";
-    private static final int DATA_VERSION = 1;
+    private static final int DATA_VERSION = 2;
     private static final int GAP_BETWEEN_MPS = 4;
     private static final int EXPAND_REACH = 32;
     private static MindPalaceData clientCache = null;
 
     private final Map<UUID, MindPalace> mindPalaces = new HashMap<>();
-    private final Map<UUID, UUID> dreamingAt = new HashMap<>(); // guest UUID -> host UUID
-    private final Map<UUID, UUID> pendingInvitations = new HashMap<>(); // guest UUID -> host UUID
     private final List<MindPalaceLayout> ownerlessLayouts = new ArrayList<>();
     private MindPalaceLayout sharedLayout = null;
     public static boolean isLoading = false;
@@ -179,36 +177,25 @@ public class MindPalaceData extends WorldSavedData {
             this.markDirty();
         }
 
-        // Load dreamingAt connections
-        if (nbt.hasKey(DataKeys.DREAMING_AT_LIST)) {
-            try {
-                NBTTagList list = nbt.getTagList(DataKeys.DREAMING_AT_LIST, 10);
-                for (int i = 0; i < list.tagCount(); i++) {
-                    NBTTagCompound tags = list.getCompoundTagAt(i);
-                    dreamingAt.put(
-                            UUID.fromString(tags.getString(DataKeys.UUID_GUEST)),
-                            UUID.fromString(tags.getString(DataKeys.UUID_HOST))
-                    );
-                }
-            } catch (Exception e) {
-                Tags.LOGGER.error("Failed to read dreamingAt connections. Active shares might be lost.", e);
+        // Guests and invitations from before guests could be in multiple mind palaces
+        try {
+            NBTTagList dreaming = nbt.getTagList(DataKeys.DREAMING_AT_LIST, 10);
+            for (int i = 0; i < dreaming.tagCount(); i++) {
+                NBTTagCompound tags = dreaming.getCompoundTagAt(i);
+                UUID guest = UUID.fromString(tags.getString(DataKeys.UUID_GUEST));
+                UUID host = UUID.fromString(tags.getString(DataKeys.UUID_HOST));
+                getOrCreate(host).getGuests().add(guest);
+                getOrCreate(guest).setDreamTarget(host);
+                getOrCreate(guest).setVisiting(host);
             }
-        }
-
-        // Load pending invitations
-        if (nbt.hasKey(DataKeys.PENDING_INVITATIONS_LIST)) {
-            try {
-                NBTTagList list = nbt.getTagList(DataKeys.PENDING_INVITATIONS_LIST, 10);
-                for (int i = 0; i < list.tagCount(); i++) {
-                    NBTTagCompound tags = list.getCompoundTagAt(i);
-                    pendingInvitations.put(
-                            UUID.fromString(tags.getString(DataKeys.UUID_GUEST)),
-                            UUID.fromString(tags.getString(DataKeys.UUID_HOST))
-                    );
-                }
-            } catch (Exception e) {
-                Tags.LOGGER.error("Failed to read pending invitations. Pending invites might be lost.", e);
+            NBTTagList pending = nbt.getTagList(DataKeys.PENDING_INVITATIONS_LIST, 10);
+            for (int i = 0; i < pending.tagCount(); i++) {
+                NBTTagCompound tags = pending.getCompoundTagAt(i);
+                getOrCreate(UUID.fromString(tags.getString(DataKeys.UUID_HOST))).getInvited().add(UUID.fromString(tags.getString(DataKeys.UUID_GUEST)));
             }
+            if (dreaming.tagCount() > 0 || pending.tagCount() > 0) this.markDirty();
+        } catch (Exception e) {
+            Tags.LOGGER.error("Failed to convert old guests and invitations. Some might be lost.", e);
         }
 
         isLoading = false;
@@ -233,35 +220,17 @@ public class MindPalaceData extends WorldSavedData {
         if(sharedLayout != null)
             compound.setTag(DataKeys.SHARED_LAYOUT, sharedLayout.writeToNBT());
 
-        NBTTagList list2 = new NBTTagList();
-        for (Map.Entry<UUID, UUID> entry : dreamingAt.entrySet()) {
-            NBTTagCompound tags = new NBTTagCompound();
-            tags.setString(DataKeys.UUID_GUEST, entry.getKey().toString());
-            tags.setString(DataKeys.UUID_HOST, entry.getValue().toString());
-            list2.appendTag(tags);
-        }
-        compound.setTag(DataKeys.DREAMING_AT_LIST, list2);
-
-        NBTTagList list3 = new NBTTagList();
-        for (Map.Entry<UUID, UUID> entry : pendingInvitations.entrySet()) {
-            NBTTagCompound tags = new NBTTagCompound();
-            tags.setString(DataKeys.UUID_GUEST, entry.getKey().toString());
-            tags.setString(DataKeys.UUID_HOST, entry.getValue().toString());
-            list3.appendTag(tags);
-        }
-        compound.setTag(DataKeys.PENDING_INVITATIONS_LIST, list3);
-
         return compound;
     }
 
     @Nonnull
     public MindPalace getForPlayer(EntityPlayer player, boolean ignoreHost){
-        if(!ignoreHost) {
-            UUID hostUUID = dreamingAt.get(player.getUniqueID());
-            if (hostUUID != null) return mindPalaces.get(hostUUID);
+        MindPalace own = getOrCreate(player.getUniqueID(), player.getName());
+        if(!ignoreHost && own.getVisiting() != null) {
+            MindPalace host = mindPalaces.get(own.getVisiting());
+            if(host != null) return host;
         }
-
-        return getOrCreate(player.getUniqueID(), player.getName());
+        return own;
     }
 
     @Nonnull
@@ -277,6 +246,12 @@ public class MindPalaceData extends WorldSavedData {
         return mp;
     }
 
+    /** Only for players whose name isn't known */
+    @Nonnull
+    public MindPalace getOrCreate(UUID uuid){
+        return getOrCreate(uuid, uuid.toString());
+    }
+
     @Nullable
     public MindPalace getByUUID(UUID uuid){
         return mindPalaces.get(uuid);
@@ -284,6 +259,10 @@ public class MindPalaceData extends WorldSavedData {
 
     public Collection<MindPalace> getAllMindPalaces(){
         return mindPalaces.values();
+    }
+
+    public Collection<Map.Entry<UUID, MindPalace>> getAllEntries(){
+        return mindPalaces.entrySet();
     }
 
     /** Only hosts can expand their mind palace, guests can't. If mind palaces are shared, everyone can. */
@@ -311,18 +290,37 @@ public class MindPalaceData extends WorldSavedData {
         mindPalaces.clear();
     }
 
-    public Map<UUID, UUID> getDreamingAt() {
-        return dreamingAt;
+    /**
+     * Whose mind palace the player dreams in when traveling now: the host they chose to dream at.
+     * @return null for their own mind palace
+     */
+    @Nullable
+    public UUID getDreamDestination(EntityPlayer player){
+        if(!ConfigHandler.sharing.allowSharing) return null;
+        UUID target = getForPlayer(player, true).getDreamTarget();
+        if(target != null && MindPalaceSharingManager.isGuest(this, player.getUniqueID(), target)) return target;
+        return null;
     }
 
-    public Map<UUID, UUID> getPendingInvitations() {
-        return pendingInvitations;
+    /** Sets whose mind palace the player is in (their own for null) and moves them there right away if they are in the mind palace dimension */
+    public void moveToMindPalace(EntityPlayer player, @Nullable UUID host){
+        MindPalace own = getForPlayer(player, true);
+        own.setVisiting(host);
+        if(player.dimension != MindPalaces.DIMENSION_ID) return;
+
+        MindPalaceLayout layout = getForPlayer(player, false).getLayout();
+        layout.generate();
+        Vec3d spawn = own.getSpawnPos(layout);
+        if(player.isRiding()) player.dismountRidingEntity();
+        player.setPositionAndUpdate(spawn.x, spawn.y, spawn.z);
+        player.fallDistance = 0;
     }
 
     public MindPalace prepareToTravel(EntityPlayer player, int originalDimension){
         if(player.world.isRemote) return null;
 
         MindPalace mp = getForPlayer(player, true);
+        mp.setVisiting(getDreamDestination(player));
         getForPlayer(player, false).generateMindPalace();
         mp.setOriginalPosition(originalDimension, player.getPosition());
         mp.resetTick(player.world.getWorldTime());

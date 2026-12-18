@@ -4,6 +4,7 @@ import mindpalaces.MindPalaces;
 import mindpalaces.content.PotionSleepParalysis;
 import mindpalaces.mindpalace.MindPalace;
 import mindpalaces.mindpalace.MindPalaceData;
+import mindpalaces.mindpalace.MindPalaceSharingManager;
 import mindpalaces.mixin.vanilla.EntityPlayerAccessor;
 import mindpalaces.util.IMPTeleportState;
 import mindpalaces.util.SpawnFinder;
@@ -26,6 +27,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 import java.util.Arrays;
+import java.util.UUID;
 
 public class MPTeleporter implements ITeleporter {
     public static final MPTeleporter INSTANCE = new MPTeleporter();
@@ -100,7 +102,9 @@ public class MPTeleporter implements ITeleporter {
             //Entering MP
             else {
                 if(!canTravelToMP(player, world, mp)) return;
-                player.sendStatusMessage(new TextComponentTranslation("mindpalaces.teleport.entering"), true);
+                UUID host = MindPalaceData.get().getDreamDestination(player);
+                if(host == null) player.sendStatusMessage(new TextComponentTranslation("mindpalaces.teleport.entering"), true);
+                else player.sendStatusMessage(new TextComponentTranslation("mindpalaces.teleport.entering.guest", MindPalaceSharingManager.getPlayerName(player.getServer(), host)), true);
             }
         }
 

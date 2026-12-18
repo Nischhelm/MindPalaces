@@ -8,10 +8,15 @@ import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.nbt.NBTTagString;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 
 import javax.annotation.Nullable;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 
 /** A player's mind palace: their own layout (unless mind palaces are shared) and the state of their travels */
 public class MindPalace {
@@ -26,6 +31,13 @@ public class MindPalace {
 	private int tick = 0;
 	private long lastTravelWorldTick = 0;
 	private boolean hasTimeLimit = true;
+
+	private final Set<UUID> guests = new HashSet<>();
+	private final Set<UUID> invited = new HashSet<>();
+	/** The host whose mind palace this player chose to dream in */
+	@Nullable private UUID dreamTarget = null;
+	/** The host whose mind palace this player is in, or went to on their last travel */
+	@Nullable private UUID visiting = null;
 
 	public MindPalace(@Nullable MindPalaceLayout layout) {
 		this.layout = layout;
@@ -52,6 +64,12 @@ public class MindPalace {
 			newMP.hasTimeLimit = tags.getBoolean(DataKeys.HASTIMELIMIT);
 		if(tags.hasKey(DataKeys.LASTPOS))
 			newMP.lastPos = readVec3dFromNBT(tags.getCompoundTag(DataKeys.LASTPOS));
+		readUUIDs(tags.getTagList(DataKeys.GUESTS, 8), newMP.guests);
+		readUUIDs(tags.getTagList(DataKeys.INVITED, 8), newMP.invited);
+		if(tags.hasKey(DataKeys.DREAM_TARGET))
+			newMP.dreamTarget = UUID.fromString(tags.getString(DataKeys.DREAM_TARGET));
+		if(tags.hasKey(DataKeys.VISITING))
+			newMP.visiting = UUID.fromString(tags.getString(DataKeys.VISITING));
 		return newMP.setTick(tags);
 	}
 
@@ -70,11 +88,29 @@ public class MindPalace {
 				nbt.setInteger(DataKeys.TICK, this.tick);
 			}
 			nbt.setBoolean(DataKeys.HASTIMELIMIT, this.hasTimeLimit);
+			if(!this.guests.isEmpty())
+				nbt.setTag(DataKeys.GUESTS, writeUUIDs(this.guests));
+			if(!this.invited.isEmpty())
+				nbt.setTag(DataKeys.INVITED, writeUUIDs(this.invited));
+			if(this.dreamTarget != null)
+				nbt.setString(DataKeys.DREAM_TARGET, this.dreamTarget.toString());
+			if(this.visiting != null)
+				nbt.setString(DataKeys.VISITING, this.visiting.toString());
 		} catch (Exception e) {
 			Tags.LOGGER.error("Error while writing MP to NBT!", e);
 		}
 
 		return nbt;
+	}
+
+	private static NBTTagList writeUUIDs(Set<UUID> uuids){
+		NBTTagList list = new NBTTagList();
+		for(UUID uuid : uuids) list.appendTag(new NBTTagString(uuid.toString()));
+		return list;
+	}
+
+	private static void readUUIDs(NBTTagList list, Set<UUID> into){
+		for(int i = 0; i < list.tagCount(); i++) into.add(UUID.fromString(list.getStringTagAt(i)));
 	}
 
 	public static NBTTagCompound writeBlockPosToNBT(BlockPos pos){
@@ -226,6 +262,38 @@ public class MindPalace {
 		if(lastPos.equals(this.lastPos)) return;
 		this.lastPos = lastPos;
 		MindPalaceData.get().markDirty();
+	}
+
+	/** Players allowed to dream in this player's mind palace. Mark the data dirty after changing it. */
+	public Set<UUID> getGuests() {
+		return guests;
+	}
+
+	/** Players invited to dream in this player's mind palace who didn't answer yet. Mark the data dirty after changing it. */
+	public Set<UUID> getInvited() {
+		return invited;
+	}
+
+	@Nullable
+	public UUID getDreamTarget() {
+		return dreamTarget;
+	}
+
+	public void setDreamTarget(@Nullable UUID dreamTarget) {
+		this.dreamTarget = dreamTarget;
+		if(!MindPalaceData.isLoading)
+			MindPalaceData.get().markDirty();
+	}
+
+	@Nullable
+	public UUID getVisiting() {
+		return visiting;
+	}
+
+	public void setVisiting(@Nullable UUID visiting) {
+		this.visiting = visiting;
+		if(!MindPalaceData.isLoading)
+			MindPalaceData.get().markDirty();
 	}
 
 	public int getTicks() {
