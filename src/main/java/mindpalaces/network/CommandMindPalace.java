@@ -15,6 +15,8 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextComponentTranslation;
 
 import javax.annotation.Nonnull;
@@ -32,7 +34,7 @@ public class CommandMindPalace implements ICommand {
     @Nonnull
     public String getUsage(@Nonnull ICommandSender sender) {
         if (sender.canUseCommand(2, "mindpalaces.expand")) {
-            return "/mindpalaces <dream|expand|unlock|assign> ...";
+            return "/mindpalaces <dream|expand|unlock|assign|list> ...";
         }
         return "/mindpalaces dream <with|alone|allow|reject> [player]";
     }
@@ -56,6 +58,11 @@ public class CommandMindPalace implements ICommand {
 
         if ("assign".equals(mainCommand)) {
             handleAssign(server, sender, args);
+            return;
+        }
+
+        if ("list".equals(mainCommand)) {
+            handleList(server, sender, args);
             return;
         }
 
@@ -282,6 +289,32 @@ public class CommandMindPalace implements ICommand {
         if (previous != null) sender.sendMessage(new TextComponentTranslation("commands.mindpalaces.assign.previous", line.indexOf(previous)));
     }
 
+    private void handleList(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+        if (!sender.canUseCommand(2, "mindpalaces.assign")) throw new CommandException("commands.generic.permission");
+        boolean onlyOwnerless = args.length == 2 && "ownerless".equals(args[1]);
+        if (args.length > 2 || (args.length == 2 && !onlyOwnerless)) throw new CommandException("commands.mindpalaces.list.invalidusage");
+
+        MindPalaceData data = MindPalaceData.get();
+        List<MindPalaceLayout> line = data.getLayoutsInLine();
+        int shown = 0;
+        for (int i = 0; i < line.size(); i++) {
+            MindPalaceLayout layout = line.get(i);
+            boolean ownerless = data.isOwnerless(layout);
+            if (onlyOwnerless && !ownerless) continue;
+
+            ITextComponent owner;
+            if (ownerless) owner = new TextComponentTranslation("commands.mindpalaces.list.ownerless");
+            else {
+                UUID ownerUUID = data.getOwner(layout);
+                owner = ownerUUID == null ? new TextComponentTranslation("commands.mindpalaces.list.shared") : new TextComponentString(getPlayerName(server, ownerUUID));
+            }
+            BlockPos pos = layout.getMainRoom().getMin();
+            sender.sendMessage(new TextComponentTranslation("commands.mindpalaces.list.entry", i, owner, pos.getX(), pos.getY(), pos.getZ(), layout.getRoomCount()));
+            shown++;
+        }
+        if (shown == 0) sender.sendMessage(new TextComponentTranslation(onlyOwnerless ? "commands.mindpalaces.list.noownerless" : "commands.mindpalaces.list.empty"));
+    }
+
     /** Size of a new mind palace: the configured one, a single number for a cube, or x y z */
     private int[] parseSize(String[] args) throws CommandException {
         if (args.length == 3) return new int[]{ConfigHandler.layout.sizeX, ConfigHandler.layout.sizeY, ConfigHandler.layout.sizeZ};
@@ -365,7 +398,7 @@ public class CommandMindPalace implements ICommand {
 
     @Override
     public boolean checkPermission(@Nonnull MinecraftServer server, @Nonnull ICommandSender sender) {
-        return sender instanceof EntityPlayer || sender.canUseCommand(2, "mindpalaces.unlock") || sender.canUseCommand(2, "mindpalaces.assign"); // Level 0 - all players, console for unlock and assign
+        return sender instanceof EntityPlayer || sender.canUseCommand(2, "mindpalaces.unlock") || sender.canUseCommand(2, "mindpalaces.assign"); // Level 0 - all players, console for unlock, assign and list
     }
 
     @Override
@@ -373,7 +406,7 @@ public class CommandMindPalace implements ICommand {
     public List<String> getTabCompletions(@Nonnull MinecraftServer server, @Nonnull ICommandSender sender, String[] args, @Nullable BlockPos targetPos) {
         if (args.length == 1) {
             if (sender.canUseCommand(2, "mindpalaces.expand")) {
-                return CommandBase.getListOfStringsMatchingLastWord(args, "dream", "expand", "unlock", "assign");
+                return CommandBase.getListOfStringsMatchingLastWord(args, "dream", "expand", "unlock", "assign", "list");
             }
             return CommandBase.getListOfStringsMatchingLastWord(args, "dream");
         } else if (args.length == 2) {
@@ -387,6 +420,8 @@ public class CommandMindPalace implements ICommand {
                 return CommandBase.getListOfStringsMatchingLastWord(args, options);
             } else if ("assign".equals(args[0]) && sender.canUseCommand(2, "mindpalaces.assign")) {
                 return CommandBase.getListOfStringsMatchingLastWord(args, server.getOnlinePlayerNames());
+            } else if ("list".equals(args[0]) && sender.canUseCommand(2, "mindpalaces.assign")) {
+                return CommandBase.getListOfStringsMatchingLastWord(args, "ownerless");
             }
         }
         else if (args.length == 3) {

@@ -37,6 +37,13 @@ commands.mindpalaces.assign.sharedmp=Mind Palace #%s is the globally shared one
 commands.mindpalaces.assign.success=%s now owns Mind Palace #%s
 commands.mindpalaces.assign.previous=Their previous Mind Palace #%s is now owner-less
 
+commands.mindpalaces.list.invalidusage=Invalid usage. Use: /mindpalaces list [ownerless]
+commands.mindpalaces.list.entry=#%s: %s at %s %s %s, %s room(s)
+commands.mindpalaces.list.ownerless=owner-less
+commands.mindpalaces.list.shared=globally shared
+commands.mindpalaces.list.empty=There are no Mind Palaces yet
+commands.mindpalaces.list.noownerless=There are no owner-less Mind Palaces
+
 commands.mindpalaces.expand.invalidusage=Invalid usage. Look at a wall of your Mind Palace and use: /mindpalaces expand <wall|room>
 
 mindpalaces.expand.success=The Mind Palace expanded
