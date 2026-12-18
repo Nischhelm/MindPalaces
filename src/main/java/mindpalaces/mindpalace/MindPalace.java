@@ -117,6 +117,10 @@ public class MindPalace {
 		return this.layout;
 	}
 
+	public void setPersonalLayout(MindPalaceLayout layout) {
+		this.layout = layout;
+	}
+
 	public void removePersonalLayout() {
 		this.layout = null;
 	}

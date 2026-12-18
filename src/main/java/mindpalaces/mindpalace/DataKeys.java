@@ -28,6 +28,7 @@ public class DataKeys {
     // Layout keys
     public static final String LAYOUT = "layout";
     public static final String SHARED_LAYOUT = "sharedLayout";
+    public static final String OWNERLESS_LAYOUTS = "ownerlessLayouts";
     public static final String MODE = "mode";
     public static final String BASE_SIZE = "baseSize";
     public static final String CLAIM = "claim";

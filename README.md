@@ -42,6 +42,7 @@ How far Mind Palaces can grow is limited in the `layout.expansion` and `layout.p
 *   `/mindpalaces dream <with|allow|reject|alone> [player]`: share your Mind Palace with other players
 *   `/mindpalaces expand <wall|room>` (op): expands the Mind Palace at the wall you are looking at, like the upgrade items
 *   `/mindpalaces unlock [player|all]` (op): lets players enter their Mind Palace again right away, for example after the world time was set back with `/time set`
+*   `/mindpalaces assign <player> <new [size|sizeX sizeY sizeZ]|here|number>` (op): gives the player a new Mind Palace (of the configured size, or the given one as base size for its rooms), the owner-less one you stand in, or the owner-less one with that number (counted from #0 along the line of Mind Palaces). Their previous Mind Palace becomes owner-less, nothing in it gets lost
 
 ## CraftTweaker
 

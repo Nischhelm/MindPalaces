@@ -62,9 +62,8 @@ public class MindPalaceLayout {
 		return this;
 	}
 
-	/** Creates a new layout of the given mode whose claim starts at the given z */
-	public static MindPalaceLayout create(Mode mode, int startZ) {
-		int sizeX = ConfigHandler.layout.sizeX, sizeY = ConfigHandler.layout.sizeY, sizeZ = ConfigHandler.layout.sizeZ;
+	/** Creates a new layout of the given mode and base size whose claim starts at the given z */
+	public static MindPalaceLayout create(Mode mode, int startZ, int sizeX, int sizeY, int sizeZ) {
 		int minY = (256 - sizeY) / 2;
 
 		if (mode == Mode.FREE) {

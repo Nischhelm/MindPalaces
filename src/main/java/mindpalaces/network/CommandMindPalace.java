@@ -1,6 +1,7 @@
 package mindpalaces.network;
 
 import com.mojang.authlib.GameProfile;
+import mindpalaces.MindPalaces;
 import mindpalaces.handler.ConfigHandler;
 import mindpalaces.mindpalace.MindPalace;
 import mindpalaces.mindpalace.MindPalaceData;
@@ -31,7 +32,7 @@ public class CommandMindPalace implements ICommand {
     @Nonnull
     public String getUsage(@Nonnull ICommandSender sender) {
         if (sender.canUseCommand(2, "mindpalaces.expand")) {
-            return "/mindpalaces <dream|expand|unlock> ...";
+            return "/mindpalaces <dream|expand|unlock|assign> ...";
         }
         return "/mindpalaces dream <with|alone|allow|reject> [player]";
     }
@@ -50,6 +51,11 @@ public class CommandMindPalace implements ICommand {
 
         if ("unlock".equals(mainCommand)) {
             handleUnlock(server, sender, args);
+            return;
+        }
+
+        if ("assign".equals(mainCommand)) {
+            handleAssign(server, sender, args);
             return;
         }
 
@@ -246,6 +252,62 @@ public class CommandMindPalace implements ICommand {
         sender.sendMessage(new TextComponentTranslation("commands.mindpalaces.unlock.success", targetName));
     }
 
+    private void handleAssign(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+        if (!sender.canUseCommand(2, "mindpalaces.assign")) throw new CommandException("commands.generic.permission");
+        boolean isNew = args.length >= 3 && "new".equals(args[2]);
+        if (args.length != 3 && !(isNew && (args.length == 4 || args.length == 6))) throw new CommandException("commands.mindpalaces.assign.invalidusage");
+        if (ConfigHandler.sharing.mpIsShared) throw new CommandException("commands.mindpalaces.assign.globallyshared");
+
+        String targetName = args[1];
+        UUID targetUUID = getPlayerUUIDByName(server, targetName);
+        if (targetUUID == null) throw new CommandException("commands.generic.player.notFound", targetName);
+
+        MindPalaceData data = MindPalaceData.get();
+        MindPalaceLayout layout = isNew ? null : findLayout(sender, data, args[2]);
+        int[] size = isNew ? parseSize(args) : null;
+        MindPalace mp = data.getOrCreate(targetUUID, targetName);
+
+        if (layout != null && !data.isOwnerless(layout)) {
+            int index = data.getLayoutsInLine().indexOf(layout);
+            if (layout == mp.getPersonalLayout()) throw new CommandException("commands.mindpalaces.assign.alreadyowned", targetName, index);
+            UUID owner = data.getOwner(layout);
+            if (owner == null) throw new CommandException("commands.mindpalaces.assign.sharedmp", index);
+            throw new CommandException("commands.mindpalaces.assign.owned", index, getPlayerName(server, owner));
+        }
+
+        if (isNew) layout = data.createLayout(size[0], size[1], size[2]);
+        MindPalaceLayout previous = data.assignLayout(mp, layout);
+        List<MindPalaceLayout> line = data.getLayoutsInLine();
+        sender.sendMessage(new TextComponentTranslation("commands.mindpalaces.assign.success", targetName, line.indexOf(mp.getPersonalLayout())));
+        if (previous != null) sender.sendMessage(new TextComponentTranslation("commands.mindpalaces.assign.previous", line.indexOf(previous)));
+    }
+
+    /** Size of a new mind palace: the configured one, a single number for a cube, or x y z */
+    private int[] parseSize(String[] args) throws CommandException {
+        if (args.length == 3) return new int[]{ConfigHandler.layout.sizeX, ConfigHandler.layout.sizeY, ConfigHandler.layout.sizeZ};
+        if (args.length == 4) {
+            int size = CommandBase.parseInt(args[3], 2, 254);
+            return new int[]{size, size, size};
+        }
+        return new int[]{CommandBase.parseInt(args[3], 1), CommandBase.parseInt(args[4], 2, 254), CommandBase.parseInt(args[5], 1)};
+    }
+
+    /** The mind palace the sender stands in for "here", otherwise the one at the given index in the line */
+    private MindPalaceLayout findLayout(ICommandSender sender, MindPalaceData data, String arg) throws CommandException {
+        if ("here".equals(arg)) {
+            MindPalaceLayout layout = null;
+            if (sender instanceof EntityPlayer && ((EntityPlayer) sender).dimension == MindPalaces.DIMENSION_ID)
+                layout = data.getLayoutAt(sender.getPosition());
+            if (layout == null) throw new CommandException("commands.mindpalaces.assign.notinmp");
+            return layout;
+        }
+
+        List<MindPalaceLayout> line = data.getLayoutsInLine();
+        int index = CommandBase.parseInt(arg, 0);
+        if (index >= line.size()) throw new CommandException("commands.mindpalaces.assign.noindex", index, line.size() - 1);
+        return line.get(index);
+    }
+
     private UUID parseAndVerifyInvitation(EntityPlayer player, String uuidArg) throws CommandException {
         UUID hostUUID;
         try {
@@ -303,7 +365,7 @@ public class CommandMindPalace implements ICommand {
 
     @Override
     public boolean checkPermission(@Nonnull MinecraftServer server, @Nonnull ICommandSender sender) {
-        return sender instanceof EntityPlayer || sender.canUseCommand(2, "mindpalaces.unlock"); // Level 0 - all players, console for unlock
+        return sender instanceof EntityPlayer || sender.canUseCommand(2, "mindpalaces.unlock") || sender.canUseCommand(2, "mindpalaces.assign"); // Level 0 - all players, console for unlock and assign
     }
 
     @Override
@@ -311,7 +373,7 @@ public class CommandMindPalace implements ICommand {
     public List<String> getTabCompletions(@Nonnull MinecraftServer server, @Nonnull ICommandSender sender, String[] args, @Nullable BlockPos targetPos) {
         if (args.length == 1) {
             if (sender.canUseCommand(2, "mindpalaces.expand")) {
-                return CommandBase.getListOfStringsMatchingLastWord(args, "dream", "expand", "unlock");
+                return CommandBase.getListOfStringsMatchingLastWord(args, "dream", "expand", "unlock", "assign");
             }
             return CommandBase.getListOfStringsMatchingLastWord(args, "dream");
         } else if (args.length == 2) {
@@ -323,12 +385,21 @@ public class CommandMindPalace implements ICommand {
                 List<String> options = new ArrayList<>(Arrays.asList(server.getOnlinePlayerNames()));
                 options.add("all");
                 return CommandBase.getListOfStringsMatchingLastWord(args, options);
+            } else if ("assign".equals(args[0]) && sender.canUseCommand(2, "mindpalaces.assign")) {
+                return CommandBase.getListOfStringsMatchingLastWord(args, server.getOnlinePlayerNames());
             }
         }
         else if (args.length == 3) {
+            if ("assign".equals(args[0]) && sender.canUseCommand(2, "mindpalaces.assign")) {
+                return CommandBase.getListOfStringsMatchingLastWord(args, "new", "here");
+            }
             if ("with".equals(args[1]) || "alone".equals(args[1])) {
                 return CommandBase.getListOfStringsMatchingLastWord(args, server.getOnlinePlayerNames());
             }
+        }
+        else if (args.length <= 6 && "assign".equals(args[0]) && "new".equals(args[2]) && sender.canUseCommand(2, "mindpalaces.assign")) {
+            int[] defaults = {ConfigHandler.layout.sizeX, ConfigHandler.layout.sizeY, ConfigHandler.layout.sizeZ};
+            return CommandBase.getListOfStringsMatchingLastWord(args, String.valueOf(defaults[args.length - 4]));
         }
         return Collections.emptyList();
     }

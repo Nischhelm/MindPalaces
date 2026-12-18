@@ -20,6 +20,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +36,7 @@ public class MindPalaceData extends WorldSavedData {
     private final Map<UUID, MindPalace> mindPalaces = new HashMap<>();
     private final Map<UUID, UUID> dreamingAt = new HashMap<>(); // guest UUID -> host UUID
     private final Map<UUID, UUID> pendingInvitations = new HashMap<>(); // guest UUID -> host UUID
+    private final List<MindPalaceLayout> ownerlessLayouts = new ArrayList<>();
     private MindPalaceLayout sharedLayout = null;
     public static boolean isLoading = false;
 
@@ -60,13 +62,18 @@ public class MindPalaceData extends WorldSavedData {
         return instance;
     }
 
-    /** Creates a layout in the current placement mode behind all existing ones */
+    /** Creates a layout in the current placement mode and the configured size behind all existing ones */
     public MindPalaceLayout createLayout(){
+        return createLayout(ConfigHandler.layout.sizeX, ConfigHandler.layout.sizeY, ConfigHandler.layout.sizeZ);
+    }
+
+    /** Creates a layout in the current placement mode with the given base size behind all existing ones */
+    public MindPalaceLayout createLayout(int sizeX, int sizeY, int sizeZ){
         int maxZ = Integer.MIN_VALUE;
         for(MindPalaceLayout layout : getAllLayouts())
             maxZ = Math.max(maxZ, layout.getClaim().maxZ);
         int startZ = maxZ == Integer.MIN_VALUE ? 0 : maxZ + 1 + GAP_BETWEEN_MPS;
-        return MindPalaceLayout.create(ConfigHandler.layout.placement.placementMode, startZ);
+        return MindPalaceLayout.create(ConfigHandler.layout.placement.placementMode, startZ, sizeX, sizeY, sizeZ);
     }
 
     public MindPalaceLayout getSharedLayout(){
@@ -81,8 +88,49 @@ public class MindPalaceData extends WorldSavedData {
         List<MindPalaceLayout> layouts = new ArrayList<>();
         for(MindPalace mp : mindPalaces.values())
             if(mp.getPersonalLayout() != null) layouts.add(mp.getPersonalLayout());
+        layouts.addAll(ownerlessLayouts);
         if(sharedLayout != null) layouts.add(sharedLayout);
         return layouts;
+    }
+
+    /** All layouts in the order they are lined up along z */
+    public List<MindPalaceLayout> getLayoutsInLine(){
+        List<MindPalaceLayout> layouts = getAllLayouts();
+        layouts.sort(Comparator.comparingInt(layout -> layout.getClaim().minZ));
+        return layouts;
+    }
+
+    @Nullable
+    public MindPalaceLayout getLayoutAt(BlockPos pos){
+        for(MindPalaceLayout layout : getAllLayouts())
+            if(layout.positionIsInMindPalace(pos)) return layout;
+        return null;
+    }
+
+    public boolean isOwnerless(MindPalaceLayout layout){
+        return ownerlessLayouts.contains(layout);
+    }
+
+    @Nullable
+    public UUID getOwner(MindPalaceLayout layout){
+        for(Map.Entry<UUID, MindPalace> entry : mindPalaces.entrySet())
+            if(entry.getValue().getPersonalLayout() == layout) return entry.getKey();
+        return null;
+    }
+
+    /**
+     * Gives the mind palace the given owner-less or newly created layout. The previous layout becomes owner-less.
+     * @return the previous layout, null if there was none
+     */
+    @Nullable
+    public MindPalaceLayout assignLayout(MindPalace mp, MindPalaceLayout layout){
+        MindPalaceLayout previous = mp.getPersonalLayout();
+        ownerlessLayouts.remove(layout);
+        mp.setPersonalLayout(layout);
+        if(previous != null) ownerlessLayouts.add(previous);
+        layout.generate();
+        this.markDirty();
+        return previous;
     }
 
     /** Shared mind palaces used to be one per player, all at the same position. The most common one becomes the shared layout. */
@@ -116,6 +164,9 @@ public class MindPalaceData extends WorldSavedData {
                         MindPalace.createFromNBT(tags.getCompoundTag(DataKeys.MP), legacy)
                 );
             }
+            NBTTagList ownerless = nbt.getTagList(DataKeys.OWNERLESS_LAYOUTS, 10);
+            for (int i = 0; i < ownerless.tagCount(); i++)
+                ownerlessLayouts.add(MindPalaceLayout.readFromNBT(ownerless.getCompoundTagAt(i)));
             if(nbt.hasKey(DataKeys.SHARED_LAYOUT))
                 sharedLayout = MindPalaceLayout.readFromNBT(nbt.getCompoundTag(DataKeys.SHARED_LAYOUT));
         } catch (Exception e){
@@ -176,6 +227,9 @@ public class MindPalaceData extends WorldSavedData {
             list.appendTag(tags);
         }
         compound.setTag(DataKeys.LIST, list);
+        NBTTagList ownerless = new NBTTagList();
+        for (MindPalaceLayout layout : ownerlessLayouts) ownerless.appendTag(layout.writeToNBT());
+        compound.setTag(DataKeys.OWNERLESS_LAYOUTS, ownerless);
         if(sharedLayout != null)
             compound.setTag(DataKeys.SHARED_LAYOUT, sharedLayout.writeToNBT());
 
@@ -207,11 +261,16 @@ public class MindPalaceData extends WorldSavedData {
             if (hostUUID != null) return mindPalaces.get(hostUUID);
         }
 
-        MindPalace mp = mindPalaces.get(player.getUniqueID());
+        return getOrCreate(player.getUniqueID(), player.getName());
+    }
+
+    @Nonnull
+    public MindPalace getOrCreate(UUID uuid, String name){
+        MindPalace mp = mindPalaces.get(uuid);
         if(mp == null) {
             mp = new MindPalace(null);
-            Tags.LOGGER.info("Creating Mind Palace #{} for {} with uuid {}", mindPalaces.size(), player.getName(), player.getUniqueID().toString());
-            mindPalaces.put(player.getUniqueID(), mp);
+            Tags.LOGGER.info("Creating Mind Palace #{} for {} with uuid {}", mindPalaces.size(), name, uuid.toString());
+            mindPalaces.put(uuid, mp);
             this.markDirty();
         }
 
