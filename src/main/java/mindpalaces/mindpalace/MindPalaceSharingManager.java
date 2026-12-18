@@ -66,6 +66,7 @@ public class MindPalaceSharingManager {
 
     /**
      * Removes the guest from the host's guests and invitations and gets them out of the host's mind palace.
+     * Also works for players who are in there with a dream journal.
      * @return true if anything changed
      */
     public static boolean removeGuest(MindPalaceData data, MinecraftServer server, UUID host, UUID guest) {

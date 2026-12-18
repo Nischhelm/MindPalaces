@@ -37,6 +37,12 @@ The items have no recipes, modpacks add them as they see fit. The item is only u
 
 How far Mind Palaces can grow is limited in the `layout.expansion` and `layout.placement` config categories: max amount of rooms, max amount of wall pushes, max room size and how far Mind Palaces can grow sideways.
 
+## Dream Journals
+
+Crafted from paper, an ink sac and a feather, a **Dream Journal** (`mindpalaces:dream_journal`) is signed by whoever crafts it. Journals without a signer, like from autocrafting, get signed by using them.
+
+Anyone holding a journal in their other hand while traveling to their Mind Palace dreams in the signer's Mind Palace instead. Journals work any number of times and for anyone holding them, so only hand them to people you trust. The signer can still remove anyone from their Mind Palace with `/mindpalaces dream kick`.
+
 ## Commands
 
 *   `/mindpalaces dream ...` (op level configurable, default 2): share your Mind Palace with other players. Players can be guests in several Mind Palaces at once

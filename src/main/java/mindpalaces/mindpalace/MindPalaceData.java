@@ -4,7 +4,10 @@ import mindpalaces.MindPalaces;
 import mindpalaces.Tags;
 import mindpalaces.content.PotionSleepParalysis;
 import mindpalaces.handler.ConfigHandler;
+import mindpalaces.content.ItemDreamJournal;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumHand;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.potion.PotionEffect;
@@ -291,12 +294,19 @@ public class MindPalaceData extends WorldSavedData {
     }
 
     /**
-     * Whose mind palace the player dreams in when traveling now: the host they chose to dream at.
+     * Whose mind palace the player dreams in when traveling now: the signer of a held dream journal, otherwise the host they chose to dream at.
      * @return null for their own mind palace
      */
     @Nullable
     public UUID getDreamDestination(EntityPlayer player){
         if(!ConfigHandler.sharing.allowSharing) return null;
+        for(EnumHand hand : EnumHand.values()) {
+            ItemStack stack = player.getHeldItem(hand);
+            UUID signer = ItemDreamJournal.getSigner(stack);
+            if(signer == null || signer.equals(player.getUniqueID())) continue;
+            getOrCreate(signer, ItemDreamJournal.getSignerName(stack));
+            return signer;
+        }
         UUID target = getForPlayer(player, true).getDreamTarget();
         if(target != null && MindPalaceSharingManager.isGuest(this, player.getUniqueID(), target)) return target;
         return null;
