@@ -22,7 +22,7 @@ Its kinda like an Ender Chest just as a Dimension, just a custom area only you c
 To ensure the privateness of your Mind Palace, i added a few anti-griefing mechanisms. Might need more in the future.
 
 *   The bedrock walls will regenerate every x ticks
-*   Players in survival will always teleport back into their own Mind Palace if they find a way to leave it
+*   Players in survival will always teleport back into the Mind Palace they are dreaming in if they find a way to leave it
 *   There is no way of have any living entities inside the whole dimension (config option)
 *   Explosions are disabled in the whole dimension
 
@@ -45,19 +45,25 @@ Anyone holding a journal in their other hand while traveling to their Mind Palac
 
 ## Commands
 
-*   `/mindpalaces dream ...` (op level configurable, default 2): share your Mind Palace with other players. Players can be guests in several Mind Palaces at once
-    *   `with <player>`: invite a player, they get a clickable accept/decline message
-    *   `allow <host>` / `reject <host>`: accept or decline an invitation. Accepting makes you dream in the host's Mind Palace from now on
-    *   `at <host>`: dream in that host's Mind Palace from now on
-    *   `alone`: dream in your own Mind Palace again, without losing access to the others
-    *   `leave <host>`: stop being a guest in that host's Mind Palace
-    *   `kick <player|all>`: remove guests from your Mind Palace
+### Sharing
 
-    Choosing a different Mind Palace while in the Mind Palace dimension moves you there right away.
-*   `/mindpalaces expand <wall|room>` (op): expands the Mind Palace at the wall you are looking at, like the upgrade items
-*   `/mindpalaces unlock [player|all]` (op): lets players enter their Mind Palace again right away, for example after the world time was set back with `/time set`
-*   `/mindpalaces assign <player> <new [size|sizeX sizeY sizeZ]|here|number>` (op): gives the player a new Mind Palace (of the configured size, or the given one as base size for its rooms), the owner-less one you stand in, or the owner-less one with that number (counted from #0 along the line of Mind Palaces). Their previous Mind Palace becomes owner-less, nothing in it gets lost
-*   `/mindpalaces list [ownerless]` (op): lists all Mind Palaces, or only the owner-less ones, with their number, owner, position and room count
+`/mindpalaces dream ...` lets players share their Mind Palace. Players can be guests in several Mind Palaces at once. These commands need op level 2 by default, set `Dream Command Op Level` in the `sharing` config category to 0 to allow them for everyone. Dream Journals work regardless.
+
+*   `with <player>`: invite a player, they get a clickable accept/decline message
+*   `allow <host>` / `reject <host>`: accept or decline an invitation. Accepting makes you dream in the host's Mind Palace from now on
+*   `at <host>`: dream in that host's Mind Palace from now on
+*   `alone`: dream in your own Mind Palace again, without losing access to the others
+*   `leave <host>`: stop being a guest in that host's Mind Palace
+*   `kick <player|all>`: remove guests from your Mind Palace, including players who came in with a Dream Journal
+
+Choosing a different Mind Palace while in the Mind Palace dimension moves you there right away.
+
+### Admin (op)
+
+*   `/mindpalaces expand <wall|room>`: expands the Mind Palace at the wall you are looking at, like the upgrade items
+*   `/mindpalaces unlock [player|all]`: lets players enter their Mind Palace again right away, for example after the world time was set back with `/time set`
+*   `/mindpalaces list [ownerless]`: lists all Mind Palaces, or only the owner-less ones, with their number, owner, position and room count
+*   `/mindpalaces assign <player> <new [size|sizeX sizeY sizeZ]|here|number>`: gives the player a new Mind Palace (of the configured size, or the given one as base size for its rooms), the owner-less one you stand in, or the owner-less one with that number from `/mindpalaces list`. Their previous Mind Palace becomes owner-less, nothing in it gets lost, and it can be assigned to someone else later
 
 ## CraftTweaker
 
@@ -71,7 +77,7 @@ Anyone holding a journal in their other hand while traveling to their Mind Palac
 *   `getRoomCount(IPlayer player)`: how many rooms the player's own Mind Palace has, including the first one
 *   `getWallPushes(IPlayer player)`, `setWallPushes(IPlayer player, int wallPushes)`: how often the walls of the player's own Mind Palace were pushed out. Lower it to allow more pushes than the config limit
 
-```zenscript
+```js
 import mods.mindpalaces.Expansion;
 
 // e.g. in an item right click event
