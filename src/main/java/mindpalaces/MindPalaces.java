@@ -32,7 +32,7 @@ public class MindPalaces {
 	
 	@Mod.EventHandler
 	public void init(FMLInitializationEvent event) {
-		DimensionType.register("MindPalace Dimension", "_mindpalace", DIMENSION_ID, MPWorldProvider.class, false);
+		DimensionType.register("mind_palace", "_mindpalace", DIMENSION_ID, MPWorldProvider.class, false);
 		DimensionManager.registerDimension(DIMENSION_ID, DimensionType.getById(DIMENSION_ID));
 		
 		MPBiomeHandler.init();
